@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import * as Go from '../wailsjs/go/main/App'
+import { api } from './api'
+import { androidPage, go as Go, isWails } from './backend'
 import { applyFontScale, applyTheme } from './display'
 import { resolveLanguage, setLanguage } from './i18n'
 import '@fontsource-variable/noto-sans-jp'
@@ -8,9 +9,16 @@ import './style.css'
 
 // decide the UI language before loading the UI modules (some keep text as constants)
 async function start() {
-  const [settings, lang] = await Promise.all([Go.GetSettings().catch(() => null), Go.UILanguage().catch(() => '')])
-  // the backend decides the language (the setting, or the OS display language) so both sides agree
-  setLanguage(resolveLanguage(settings?.uiLanguage || lang))
+  const lang = await Go.UILanguage().catch(() => '')
+  // the styles differ in a browser of remote access (outside Wails)
+  const remote = !isWails()
+  if (remote) document.documentElement.dataset.remote = ''
+  // in the Android app (its own back button goes back)
+  if (androidPage()) document.documentElement.dataset.androidApp = ''
+  const settings = await api.getSettings().catch(() => null)
+  // the backend decides the language (the setting, or the OS display language) so both sides agree; a browser of
+  // remote access goes by its own language when the device has no setting
+  setLanguage(resolveLanguage(settings?.uiLanguage || (remote ? navigator.language.slice(0, 2) : lang)))
   applyFontScale(settings?.fontScale)
   applyTheme(settings?.theme, settings?.accent)
   // Japanese names of the site's tags (from a site plugin; none without one). labels keeps text as constants,

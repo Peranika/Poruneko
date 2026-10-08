@@ -34,6 +34,7 @@ func main() {
 	dl := library.NewDownloader(lib, st)
 	img := imgserver.New(lib, st)
 	app := NewApp(st, lib, dl, img)
+	app.setupRemote()
 
 	// previous window state (the position is applied right after startup, before showing)
 	startState := options.Normal

@@ -9,20 +9,21 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"poruneko/internal/apperr"
 	"poruneko/internal/imgserver"
 	"poruneko/internal/library"
 	"poruneko/internal/meta"
 	"poruneko/internal/model"
+	"poruneko/internal/remote"
 	"poruneko/internal/store"
 	"poruneko/internal/update"
+	"poruneko/internal/webapi"
 )
 
 // App is the API exposed to the frontend
 type App struct {
 	ctx       context.Context
+	sh        wailsShell // the window around the app
 	st        *store.Store
 	lib       *library.Library
 	dl        *library.Downloader
@@ -39,10 +40,16 @@ type App struct {
 
 	updateMu      sync.Mutex
 	pendingUpdate *update.Release // the newer version found (installed by InstallUpdate)
+
+	// remote access from browsers on other devices (app_remote.go)
+	remote    *remote.Server
+	remoteAPI *webapi.Server
 }
 
 func NewApp(st *store.Store, lib *library.Library, dl *library.Downloader, img *imgserver.Handler) *App {
-	return &App{st: st, lib: lib, dl: dl, img: img, resolving: map[string]bool{}, building: map[string]bool{}}
+	a := &App{st: st, lib: lib, dl: dl, img: img, resolving: map[string]bool{}, building: map[string]bool{}}
+	a.sh = wailsShell{a}
+	return a
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -57,6 +64,8 @@ func (a *App) startup(ctx context.Context) {
 	a.img.OnPageSaved = a.pageCached
 	a.dl.ResumeAll()
 	a.markInterruptedRanges()
+	a.scaleOwnerValues()
+	_ = a.remote.Start()
 	go func() {
 		if n := a.lib.RenameLegacyExt(); n > 0 {
 			log.Printf("[library] renamed %d .zip files to .cbz", n)
@@ -187,15 +196,17 @@ func (a *App) beforeClose(context.Context) bool {
 }
 
 func (a *App) shutdown(context.Context) {
+	a.remote.Stop()
+	a.remoteAPI.Close()
 	a.lib.Close()
 	a.st.Flush()
 }
 
-func (a *App) notifyBookmarks() { runtime.EventsEmit(a.ctx, "bookmarks:changed") }
+func (a *App) notifyBookmarks() { a.sh.emit("bookmarks:changed", nil) }
 
 // emitProgress reports download progress (including page range cbz builds) to the frontend
 func (a *App) emitProgress(key string, s model.DownloadState) {
-	runtime.EventsEmit(a.ctx, "download:progress", model.DownloadProgress{Key: key, State: s})
+	a.sh.emit("download:progress", model.DownloadProgress{Key: key, State: s})
 }
 
 // mark sets or clears an in-progress flag (resolving / building). When setting, returns false if already set

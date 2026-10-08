@@ -1,6 +1,32 @@
-// Thin wrapper around the Go backend (Wails bindings)
-import * as Go from '../wailsjs/go/main/App'
-import { EventsOn } from '../wailsjs/runtime/runtime'
+// Thin wrapper around the Go backend (Wails bindings on the desktop, HTTP in a browser of remote access: see backend.ts)
+import { androidPage, EventsOn, go, isRemote } from './backend'
+import { keepDeviceSettings, withDeviceSettings } from './deviceSettings'
+
+// the computer's own settings, as a browser of remote access last read them (its own are put on top)
+let serverSettings: Settings | null = null
+
+// in a browser of remote access, links open and full screen happens in the browser itself (not on the computer)
+function openInBrowser(url: string): Promise<void> {
+  window.open(url, '_blank', 'noopener')
+  return Promise.resolve()
+}
+function browserFullscreen(on: boolean): Promise<void> {
+  // in the Android app the app hides the system bars too
+  const android = androidPage()
+  if (android) {
+    android.setFullscreen(on)
+    return Promise.resolve()
+  }
+  const d = document as Document & { webkitExitFullscreen?(): void; webkitFullscreenElement?: Element }
+  const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?(): void }
+  try {
+    if (on && !(d.fullscreenElement ?? d.webkitFullscreenElement)) void (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.())
+    if (!on && (d.fullscreenElement ?? d.webkitFullscreenElement)) void (d.exitFullscreen?.() ?? d.webkitExitFullscreen?.())
+  } catch {
+    // not available (an iPhone): the app's own full screen still hides its bars
+  }
+  return Promise.resolve()
+}
 import type {
   Bookmark,
   IconFile,
@@ -19,16 +45,17 @@ import type {
   Settings,
   Suggestion,
   ThumbSpec,
-  UpdateRelease, PluginInfo, SiteInfo, StatusLine, Text, ViewHeader } from './types'
-
-// the generated models are classes, so call through any to pass plain objects
-const go = Go as unknown as Record<string, (...args: any[]) => Promise<any>>
+  UpdateRelease, PluginInfo, RemoteStatus, SiteInfo, StatusLine, Text, ViewHeader } from './types'
 
 export const api = {
   /** The sites from site plugins (the browse screens appear only when there is one) */
   sites: (): Promise<SiteInfo[]> => go.Sites(),
   /** The plugins loaded at startup */
   plugins: (): Promise<PluginInfo[]> => go.Plugins(),
+  /** Choose a plugin file and copy it into the plugins folder, loaded at the next start (null if cancelled) */
+  addPlugin: (title: string): Promise<PluginInfo | null> => go.AddPlugin(title),
+  /** Start the app again (to load the plugins added) */
+  restartApp: (): Promise<void> => go.RestartApp(),
   /** Register the archives in the local folders that are not works yet (returns how many were added) */
   scanLibrary: (): Promise<number> => go.ScanLibrary(),
   /** Let the archives removed from the library come back, and scan */
@@ -36,16 +63,24 @@ export const api = {
   /** The web page of a work on its site ("" if none) */
   webURL: (key: string): Promise<string> => go.WebURL(key),
   /** Open an attachment of a work (a file that is not a page) in the browser */
-  openAttachment: (key: string, index: number): Promise<void> => go.OpenAttachment(key, index),
+  openAttachment: (key: string, index: number): Promise<void> => {
+    if (!isRemote()) return go.OpenAttachment(key, index)
+    // the window opens at once, while the click still allows it, and goes to the file once its URL is known
+    const w = window.open('', '_blank')
+    return go.AttachmentURL(key, index).then((u: string) => {
+      if (w) w.location.href = u
+    })
+  },
   /** A site's state as its plugin tells it (such as the API calls left) */
   siteStatus: (site: string): Promise<StatusLine[]> => go.SiteStatus(site),
   /** The header of a plugin's own screen for what was entered (null when it shows none) */
   viewHeader: (site: string, view: string, query: string): Promise<ViewHeader | null> => go.ViewHeader(site, view, query),
   /** The values of a site's filters kept for one owner of its works (a user), overriding the common ones */
-  ownerSettings: (site: string, owner: string): Promise<Record<string, string>> => go.OwnerSettings(site, owner),
+  ownerSettings: (site: string, owner: string, common: Record<string, string>): Promise<Record<string, string>> =>
+    go.OwnerSettings(site, owner, common),
   /** Keep a filter's value for one owner of a site's works ('' goes back to the common value) */
-  setOwnerSetting: (site: string, owner: string, filterId: string, value: string): Promise<Record<string, string>> =>
-    go.SetOwnerSetting(site, owner, filterId, value),
+  setOwnerSetting: (site: string, owner: string, filterId: string, value: string, common: Record<string, string>): Promise<Record<string, string>> =>
+    go.SetOwnerSetting(site, owner, filterId, value, common),
   /** Do a button of a plugin's own screen (such as following a user); returns the message to show */
   viewAction: (site: string, view: string, query: string, action: string): Promise<Text | null> => go.ViewAction(site, view, query, action),
   /** Opens the site's login window; the plugin's login settings (null when the window was closed first) */
@@ -116,8 +151,17 @@ export const api = {
   /** Drop the remaining loads (prefetches) of a gallery when its page closes */
   cancelViewerLoads: (key: string): Promise<void> => go.CancelViewerLoads(key),
 
-  getSettings: (): Promise<Settings> => go.GetSettings(),
-  setSettings: (s: Settings): Promise<Settings> => go.SetSettings(s),
+  /** The settings (in a browser of remote access, with the device's own on top: deviceSettings.ts) */
+  getSettings: async (): Promise<Settings> => {
+    if (!isRemote()) return go.GetSettings()
+    serverSettings = await go.GetSettings()
+    return withDeviceSettings(serverSettings!)
+  },
+  setSettings: async (s: Settings): Promise<Settings> => {
+    if (!isRemote()) return go.SetSettings(s)
+    serverSettings = await go.SetSettings(await keepDeviceSettings(s, serverSettings ?? (await go.GetSettings())))
+    return withDeviceSettings(serverSettings!)
+  },
   /** Dialog to choose the save location (title is the dialog title) */
   /** Choose where a site's works are saved ("" if cancelled) */
   chooseSiteDir: (site: string, title: string): Promise<string> => go.ChooseSiteDir(site, title),
@@ -143,12 +187,23 @@ export const api = {
   installUpdate: (): Promise<void> => go.InstallUpdate(),
   onUpdateProgress: (cb: (p: { done: number; total: number }) => void): (() => void) => EventsOn('update:progress', cb),
 
-  openExternal: (url: string): Promise<void> => go.OpenExternal(url),
-  setFullscreen: (on: boolean): Promise<void> => go.SetFullscreen(on),
+  openExternal: (url: string): Promise<void> => (isRemote() ? openInBrowser(url) : go.OpenExternal(url)),
+  clipboardText: (): Promise<string> => {
+    if (!isRemote()) return go.ClipboardText()
+    const android = androidPage()
+    if (android) return Promise.resolve(android.clipboardText())
+    return (navigator.clipboard?.readText?.() ?? Promise.resolve('')).catch(() => '')
+  },
+  setFullscreen: (on: boolean): Promise<void> => (isRemote() ? browserFullscreen(on) : go.SetFullscreen(on)),
   minimise: (): Promise<void> => go.WindowMinimise(),
   toggleMaximise: (): Promise<void> => go.WindowToggleMaximise(),
   close: (): Promise<void> => go.WindowClose(),
 
+  /** Remote access from browsers on other devices */
+  remoteStatus: (): Promise<RemoteStatus> => go.RemoteStatus(),
+  setRemotePassword: (password: string): Promise<void> => go.SetRemotePassword(password),
+  setRemoteEnabled: (on: boolean): Promise<void> => go.SetRemoteEnabled(on),
+  remoteSignOutAll: (): Promise<void> => go.RemoteSignOutAll(),
   onDownloadProgress: (cb: (p: DownloadProgress) => void): (() => void) => EventsOn('download:progress', cb),
   onBookmarksChanged: (cb: () => void): (() => void) => EventsOn('bookmarks:changed', cb),
   onSeriesChanged: (cb: () => void): (() => void) => EventsOn('series:changed', cb)

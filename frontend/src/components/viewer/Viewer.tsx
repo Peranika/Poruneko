@@ -5,6 +5,8 @@ import { comboFromKey, comboFromMouse, isTyping, type ActionId } from '../../key
 import type { PageInfo, ViewerSettings } from '../../types'
 import { t } from '../../i18n'
 import { useAutoReveal } from '../../useAutoReveal'
+import { useTouch } from '../../useCompact'
+import { setViewerGestures, type GestureAction } from '../../gestures'
 import { PageAnimation, PageImage, PageVideo } from './PageImage'
 import { isAnimation, type MediaLike } from './animation'
 import { buildSpreads, layoutSpread, loadSingles, pageAtOffset, ratioOf, saveSingles, scrollLayout } from './spreads'
@@ -36,6 +38,8 @@ interface Props {
   onToggleBookmark?(): void
   onNextWork?(): void
   onPrevWork?(): void
+  /** Closes the viewer (back to where the work was opened from) */
+  onClose?(): void
   /** Page range bookmark (the gallery page holds the state; the viewer only selects pages and shows marks) */
   range?: RangeControl
 }
@@ -62,15 +66,19 @@ export interface RangeControl {
 let slideshowCarriedAt = 0
 
 export function Viewer(props: Props) {
-  const { galleryKey, pages: allPages, settings, onSettings, immersive, onToggleImmersive, onPageChange, extra, keymap, onToggleBookmark, onNextWork, onPrevWork, range } = props
+  const { galleryKey, pages: allPages, settings, onSettings, immersive, onToggleImmersive, onPageChange, extra, keymap, onToggleBookmark, onNextWork, onPrevWork, onClose, range } = props
   // a work whose pages are an animation's frames (a ugoira) is one page here, played as a whole
   const animation = useMemo(() => isAnimation(allPages), [allPages])
   const pages = useMemo(() => (animation ? allPages.slice(0, 1) : allPages), [animation, allPages])
-  const { mode, direction, coverSingle, fit } = settings
+  const { direction, coverSingle, fit } = settings
   const moire = settings.moire || undefined
   const rtl = direction === 'rtl'
   const stageRef = useRef<HTMLDivElement>(null)
   const size = useSize(stageRef)
+  // a phone held upright is too narrow for two pages side by side: spreads show one page at a time until it is
+  // turned sideways
+  const touch = useTouch()
+  const mode = touch && settings.mode === 'spread' && size.h > size.w ? 'single' : settings.mode
   const [page, setPage] = useState(() => Math.min(Math.max(0, props.initialPage), Math.max(0, pages.length - 1)))
   const [showThumbs, setShowThumbs] = useState(false)
   // slideshow: turns to the next page every settings.slideSeconds seconds
@@ -283,15 +291,25 @@ export function Viewer(props: Props) {
     const onMouse = (e: MouseEvent) => perform(comboFromMouse(e), e)
     const perform = (combo: string | null, e: Event) => {
       const action = combo ? keymap.get(combo) : undefined
-      if (!action) return
+      if (action && act(action, combo)) e.preventDefault()
+    }
+    // does an action of a key or a gesture (false when the viewer leaves it to the app or there is nothing to do)
+    const act = (action: GestureAction, combo: string | null): boolean => {
       const stage = stageRef.current
       const canScrollDown = !!stage && stage.scrollTop + stage.clientHeight < stage.scrollHeight - 2
       const canScrollUp = !!stage && stage.scrollTop > 2
       // ↑↓ and Space first scroll normally on tall pages
       const scrollFirst = combo === 'ArrowDown' || combo === 'ArrowUp' || combo === 'Space' || combo === 'Shift+Space'
       const paging = ['pageLeft', 'pageRight', 'next', 'prev'].includes(action)
-      if (paging && mode === 'scroll') return
+      if (paging && mode === 'scroll') return false
       switch (action) {
+        case 'closeViewer':
+          if (immersive) onToggleImmersive()
+          onClose?.()
+          break
+        case 'maximize':
+          if (!immersive) onToggleImmersive()
+          break
         case 'pageLeft':
           rtl ? next() : prev()
           break
@@ -299,11 +317,11 @@ export function Viewer(props: Props) {
           rtl ? prev() : next()
           break
         case 'next':
-          if (scrollFirst && canScrollDown) return
+          if (scrollFirst && canScrollDown) return false
           next()
           break
         case 'prev':
-          if (scrollFirst && canScrollUp) return
+          if (scrollFirst && canScrollUp) return false
           prev()
           break
         case 'first':
@@ -349,17 +367,19 @@ export function Viewer(props: Props) {
           onSettings({ mode: 'scroll' })
           break
         default:
-          return // back/forward and the like are handled app-wide
+          return false // back/forward and the like are handled app-wide
       }
-      e.preventDefault()
+      return true
     }
+    setViewerGestures((action) => void act(action, null))
     window.addEventListener('keydown', onKey)
     window.addEventListener('mouseup', onMouse)
     return () => {
+      setViewerGestures(null)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('mouseup', onMouse)
     }
-  }, [keymap, mode, rtl, next, prev, jumpTo, pages.length, immersive, onToggleImmersive, onToggleBookmark, onNextWork, onPrevWork, showThumbs, onSettings, shiftHere, picking, range, changeSlideSeconds, toggleSlideshow])
+  }, [keymap, mode, rtl, next, prev, jumpTo, pages.length, immersive, onToggleImmersive, onToggleBookmark, onNextWork, onPrevWork, onClose, showThumbs, onSettings, shiftHere, picking, range, changeSlideSeconds, toggleSlideshow])
 
   // in fit-to-screen views the wheel turns pages
   const onWheel = useWheelPaging(mode !== 'scroll' && fit === 'contain', step)
@@ -374,11 +394,40 @@ export function Viewer(props: Props) {
     if (mode === 'scroll') return
     // clicks on a video (or an animation) are for its controls
     if ((e.target as HTMLElement).closest('video, .page.animation')) return
+    // the click a swipe ends with turned the page already
+    const down = pointerDown.current
+    if (down && Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 10) return
     const rect = e.currentTarget.getBoundingClientRect()
     const x = (e.clientX - rect.left) / rect.width
     if (x < 0.3) rtl ? next() : prev()
     else if (x > 0.7) rtl ? prev() : next()
     else setUiVisible((v) => !v)
+  }
+
+  // a sideways swipe turns the page like turning a paper one (to the right goes on when reading right to left). Only
+  // where the page fits the screen: elsewhere a swipe scrolls it
+  const swipeStart = useRef<{ x: number; y: number; t: number } | null>(null)
+  // where the pointer went down: a click after it moved away is the end of a swipe or a drag, not a tap
+  const pointerDown = useRef<{ x: number; y: number } | null>(null)
+  const swipeable = mode !== 'scroll' && fit === 'contain'
+  const onStagePointerDown = (e: React.PointerEvent) => {
+    // a second finger makes it a gesture of more fingers (gestures.ts), not a swipe that turns the page
+    if (!e.isPrimary) {
+      swipeStart.current = null
+      return
+    }
+    pointerDown.current = { x: e.clientX, y: e.clientY }
+    swipeStart.current = swipeable && e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null
+  }
+  const onStagePointerUp = (e: React.PointerEvent) => {
+    const s = swipeStart.current
+    swipeStart.current = null
+    if (!s || e.pointerType !== 'touch') return
+    const dx = e.clientX - s.x
+    const dy = e.clientY - s.y
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || e.timeStamp - s.t > 800) return
+    if (dx > 0 === rtl) next()
+    else prev()
   }
 
   // in full screen the toolbar hides automatically. Show the cursor when the mouse really moves (excluding moves caused by re-rendering)
@@ -399,14 +448,15 @@ export function Viewer(props: Props) {
     const r = stageRef.current?.getBoundingClientRect()
     return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.bottom - 96 && e.clientY <= r.bottom
   })
-  const barVisible = barLocked || barRevealed
+  // a touch screen has no cursor: tapping the middle of the page shows and hides the bar
+  const barVisible = barLocked || (touch ? uiVisible : barRevealed)
   // whether the toolbar is actually on screen (in full screen it hides with the rest of the UI unless locked)
   const barShown = immersive ? uiVisible || barLocked : barVisible
   useEffect(() => {
     setUiVisible(true)
-    if (immersive) hideTimer.current = window.setTimeout(() => setUiVisible(false), 2500)
+    if (immersive || touch) hideTimer.current = window.setTimeout(() => setUiVisible(false), 2500)
     return () => window.clearTimeout(hideTimer.current)
-  }, [immersive])
+  }, [immersive, touch])
 
   // ---------------------------------------------------------------- Page layout (spreads / single pages)
   // The spread actually drawn. On page change the previous spread stays until the next images are decoded
@@ -559,6 +609,9 @@ export function Viewer(props: Props) {
           ref={stageRef}
           className={`stage mode-${mode} fit-${fit} ${picking ? 'range-mode' : ''}`}
           onClick={onStageClick}
+          onPointerDown={onStagePointerDown}
+          onPointerUp={onStagePointerUp}
+          onPointerCancel={() => (swipeStart.current = null)}
           onWheel={onWheel}
           onScroll={onStageScroll}
         >

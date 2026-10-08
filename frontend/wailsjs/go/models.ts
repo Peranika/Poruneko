@@ -1018,6 +1018,7 @@ export namespace model {
 	    fallbackSources: string[];
 	    sourcesRev: number;
 	    keybindings: Record<string, Array<string>>;
+	    gestures: Record<string, string>;
 	    infiniteScroll: boolean;
 	    siteOrder: string[];
 	    siteScreenOrder: Record<string, Array<string>>;
@@ -1057,6 +1058,7 @@ export namespace model {
 	        this.fallbackSources = source["fallbackSources"];
 	        this.sourcesRev = source["sourcesRev"];
 	        this.keybindings = source["keybindings"];
+	        this.gestures = source["gestures"];
 	        this.infiniteScroll = source["infiniteScroll"];
 	        this.siteOrder = source["siteOrder"];
 	        this.siteScreenOrder = source["siteScreenOrder"];
@@ -1271,6 +1273,33 @@ export namespace model {
 	}
 	
 	
+
+}
+
+export namespace remote {
+	
+	export class Status {
+	    enabled: boolean;
+	    hasPassword: boolean;
+	    listening: boolean;
+	    urls: string[];
+	    error: string;
+	    devices: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Status(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.enabled = source["enabled"];
+	        this.hasPassword = source["hasPassword"];
+	        this.listening = source["listening"];
+	        this.urls = source["urls"];
+	        this.error = source["error"];
+	        this.devices = source["devices"];
+	    }
+	}
 
 }
 

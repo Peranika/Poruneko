@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"log"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"poruneko/internal/apperr"
 	"poruneko/internal/update"
 )
@@ -57,13 +55,13 @@ func (a *App) InstallUpdate() error {
 		return apperr.New("update.noUpdate", "no update to install")
 	}
 	err := update.Install(a.ctx, rel, func(done, total int64) {
-		runtime.EventsEmit(a.ctx, "update:progress", map[string]int64{"done": done, "total": total})
+		a.sh.emit("update:progress", map[string]int64{"done": done, "total": total})
 	})
 	if err != nil {
 		log.Printf("[update] install %s: %v", rel.Version, err)
 		return err
 	}
 	log.Printf("[update] installed %s, restarting", rel.Version)
-	runtime.Quit(a.ctx)
+	a.sh.quit()
 	return nil
 }

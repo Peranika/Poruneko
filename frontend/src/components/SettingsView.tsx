@@ -11,6 +11,9 @@ import { ImageIcon, TAB_ICONS, TabIcon } from './TabIcon'
 import { KeybindingSettings } from './KeybindingSettings'
 import { PredecodeSetting } from './PredecodeSetting'
 import { SlideCurveSetting } from './SlideCurveSetting'
+import { AndroidConnect } from './AndroidConnect'
+import { RemoteSettings } from './RemoteSettings'
+import { GestureSettings } from './GestureSettings'
 
 /** Accent color: a few presets, and any color through the color picker at the end */
 function AccentPicker({ value, onChange }: { value: string; onChange(v: string): void }) {
@@ -33,11 +36,41 @@ function AccentPicker({ value, onChange }: { value: string; onChange(v: string):
   )
 }
 
-/** The plugins loaded at startup (they are added by putting .wasm files in a plugins folder) */
+/** The plugins loaded at startup (they are added here, or by putting .wasm files in a plugins folder) */
 function PluginList({ list }: { list: PluginInfo[] | null }) {
+  const { toast } = useApp()
+  // the plugins added since the start (loaded once the app starts again)
+  const [added, setAdded] = useState<PluginInfo[]>([])
+  const add = async () => {
+    try {
+      const p = await api.addPlugin(t('settings.addPluginTitle'))
+      if (p) setAdded((xs) => [...xs.filter((x) => x.id !== p.id), p])
+    } catch (e) {
+      toast(errorText(e))
+    }
+  }
   return (
     <section id="set-plugins">
       <h3>{t('settings.plugins')}</h3>
+      <div className="row-setting local-only">
+        <span>
+          {t('settings.addPlugin')}
+          <small className="muted">{t('settings.addPluginHint')}</small>
+        </span>
+        <button className="btn" onClick={() => void add()}>
+          {t('settings.addPluginButton')}
+        </button>
+      </div>
+      {added.length > 0 && (
+        <div className="row-setting local-only">
+          <span>
+            {t('settings.pluginsAdded', { names: added.map((p) => `${p.name} ${p.version}`).join(', ') })}
+          </span>
+          <button className="btn" onClick={() => void api.restartApp().catch((e) => toast(errorText(e)))}>
+            {t('settings.restart')}
+          </button>
+        </div>
+      )}
       <div className="row-setting">
         <span>
           {list && list.length > 0 ? (
@@ -49,7 +82,9 @@ function PluginList({ list }: { list: PluginInfo[] | null }) {
           ) : (
             <span className="muted">{t('settings.noPlugins')}</span>
           )}
-          <small className="muted">{t('settings.pluginsHint')}</small>
+          <small className="muted">
+            {t('settings.pluginsHint')}
+          </small>
         </span>
       </div>
     </section>
@@ -110,7 +145,7 @@ function SiteSection({ site, plugin, onDirChanged }: { site: SiteInfo; plugin?: 
         {plugin && <small className="muted">{pluginDetail(plugin)}</small>}
       </h3>
       {site.login && (
-        <div className="row-setting">
+        <div className="row-setting local-only">
           <span>
             {t('settings.login')}
             <small className="muted">{t('settings.loginHint')}</small>
@@ -141,7 +176,7 @@ function SiteSection({ site, plugin, onDirChanged }: { site: SiteInfo; plugin?: 
         </span>
         <div className="path-pick">
           <code title={site.dir}>{site.dir}</code>
-          <button className="btn" onClick={() => void chooseDir()}>
+          <button className="btn local-only" onClick={() => void chooseDir()}>
             {t('settings.change')}
           </button>
         </div>
@@ -221,8 +256,10 @@ const SECTIONS: [id: string, label: () => string][] = [
   ['general', () => t('settings.general')],
   ['browse', () => t('settings.browse')],
   ['viewer', () => t('settings.viewer')],
+  ['gestures', () => t('gestures.title')],
   ['downloads', () => t('settings.downloads')],
   ['localDirs', () => t('settings.localDirs')],
+  ['remote', () => t('remote.title')],
   ['meta', () => t('settings.metaSources')],
   ['update', () => t('update.title')],
   ['plugins', () => t('settings.plugins')],
@@ -288,7 +325,7 @@ export function SettingsView() {
         <div className="settings-layout">
           <nav className="settings-nav">
             {SECTIONS.map(([id, label]) => (
-              <button key={id} className={currentSection === id ? 'active' : ''} onClick={() => goTo(id)}>
+              <button key={id} className={`${currentSection === id ? 'active' : ''} ${id === 'window' || id === 'keys' || id === 'remote' ? 'local-only' : ''} ${id === 'gestures' ? 'touch-only' : ''}`} onClick={() => goTo(id)}>
                 {label()}
               </button>
             ))}
@@ -406,6 +443,8 @@ export function SettingsView() {
               <SlideCurveSetting />
             </section>
 
+            <GestureSettings />
+
             <section id="set-downloads">
               <h3>{t('settings.downloads')}</h3>
               <label className="row-setting">
@@ -455,6 +494,10 @@ export function SettingsView() {
             </section>
 
             <LocalDirs />
+
+            <AndroidConnect />
+
+            <RemoteSettings />
 
             <section id="set-meta">
               <h3>{t('settings.metaSources')}</h3>
@@ -521,7 +564,7 @@ export function SettingsView() {
 
             <PluginList list={plugins} />
 
-            <section id="set-window">
+            <section id="set-window" className="local-only">
               <h3>{t('settings.window')}</h3>
               <label className="row-setting">
                 <span>
@@ -539,7 +582,7 @@ export function SettingsView() {
               </label>
             </section>
 
-            <section id="set-keys">
+            <section id="set-keys" className="local-only">
               <h3>{t('settings.keys')}</h3>
               <KeybindingSettings />
             </section>
@@ -632,7 +675,7 @@ function LocalDirs() {
                   </button>
                 ))}
                 <span className="icon-picker-actions">
-                  <button className="btn ghost small" onClick={() => void api.openIconsFolder().catch((e) => toast(errorText(e)))}>
+                  <button className="btn ghost small local-only" onClick={() => void api.openIconsFolder().catch((e) => toast(errorText(e)))}>
                     <Icon name="folder" size={14} /> {t('settings.iconsFolder')}
                   </button>
                   <button className="btn ghost small" onClick={reloadLocalIcons} title={t('settings.iconsReloadTitle')}>
@@ -645,7 +688,7 @@ function LocalDirs() {
         ))}
       </ul>
       <div className="local-dirs-actions">
-        <button className="btn small" onClick={() => void add()}>
+        <button className="btn small local-only" onClick={() => void add()}>
           <Icon name="plus" size={14} /> {t('settings.localDirAdd')}
         </button>
         {/* the works taken out of the library come back at the next scan */}

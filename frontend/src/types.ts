@@ -203,6 +203,17 @@ export type SlideCorner = 'tl' | 'tr' | 'bl' | 'br'
 export type SlideEdge = 'top' | 'bottom' | 'left' | 'right'
 
 /** A plugin loaded at startup */
+/** Remote access: browsers on other devices using this app's screen */
+export interface RemoteStatus {
+  enabled: boolean
+  hasPassword: boolean
+  listening: boolean
+  urls: string[]
+  error: string
+  /** The names of the devices signed in */
+  devices: string[]
+}
+
 export interface PluginInfo {
   id: string
   name: string
@@ -457,6 +468,8 @@ export interface Settings {
   fallbackSources: string[]
   /** Key bindings per action (unset actions use the defaults) */
   keybindings: Record<string, string[]> | null
+  /** The actions of the touch gestures ("viewer.swipe2Up" -> action, '' for none; gestures.ts) */
+  gestures?: Record<string, string> | null
   /** Load the next page automatically when scrolling a list */
   infiniteScroll: boolean
   /** The order of the sites' tabs as the user arranged them (site ids; others follow) */

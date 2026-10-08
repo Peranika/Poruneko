@@ -18,6 +18,10 @@ export function AddLocalDir(arg1) {
   return window['go']['main']['App']['AddLocalDir'](arg1);
 }
 
+export function AddPlugin(arg1) {
+  return window['go']['main']['App']['AddPlugin'](arg1);
+}
+
 export function AddToSeries(arg1, arg2) {
   return window['go']['main']['App']['AddToSeries'](arg1, arg2);
 }
@@ -28,6 +32,10 @@ export function AppVersion() {
 
 export function ApplyFileNameFormat() {
   return window['go']['main']['App']['ApplyFileNameFormat']();
+}
+
+export function AttachmentURL(arg1, arg2) {
+  return window['go']['main']['App']['AttachmentURL'](arg1, arg2);
 }
 
 export function BookmarkRange(arg1) {
@@ -60,6 +68,10 @@ export function ClearCustomThumb(arg1) {
 
 export function ClearHistory() {
   return window['go']['main']['App']['ClearHistory']();
+}
+
+export function ClipboardText() {
+  return window['go']['main']['App']['ClipboardText']();
 }
 
 export function CreateSeries(arg1, arg2) {
@@ -134,8 +146,8 @@ export function OpenIconsFolder() {
   return window['go']['main']['App']['OpenIconsFolder']();
 }
 
-export function OwnerSettings(arg1, arg2) {
-  return window['go']['main']['App']['OwnerSettings'](arg1, arg2);
+export function OwnerSettings(arg1, arg2, arg3) {
+  return window['go']['main']['App']['OwnerSettings'](arg1, arg2, arg3);
 }
 
 export function PauseDownload(arg1) {
@@ -148,6 +160,14 @@ export function Plugins() {
 
 export function PreviewFileName(arg1, arg2, arg3) {
   return window['go']['main']['App']['PreviewFileName'](arg1, arg2, arg3);
+}
+
+export function RemoteSignOutAll() {
+  return window['go']['main']['App']['RemoteSignOutAll']();
+}
+
+export function RemoteStatus() {
+  return window['go']['main']['App']['RemoteStatus']();
 }
 
 export function RemoveBookmark(arg1) {
@@ -184,6 +204,10 @@ export function ReorderSeries(arg1, arg2) {
 
 export function ResolveCreator(arg1) {
   return window['go']['main']['App']['ResolveCreator'](arg1);
+}
+
+export function RestartApp() {
+  return window['go']['main']['App']['RestartApp']();
 }
 
 export function RestoreIgnoredArchives() {
@@ -226,12 +250,20 @@ export function SetLocalDir(arg1, arg2, arg3) {
   return window['go']['main']['App']['SetLocalDir'](arg1, arg2, arg3);
 }
 
-export function SetOwnerSetting(arg1, arg2, arg3, arg4) {
-  return window['go']['main']['App']['SetOwnerSetting'](arg1, arg2, arg3, arg4);
+export function SetOwnerSetting(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['SetOwnerSetting'](arg1, arg2, arg3, arg4, arg5);
 }
 
 export function SetRangeTags(arg1, arg2, arg3) {
   return window['go']['main']['App']['SetRangeTags'](arg1, arg2, arg3);
+}
+
+export function SetRemoteEnabled(arg1) {
+  return window['go']['main']['App']['SetRemoteEnabled'](arg1);
+}
+
+export function SetRemotePassword(arg1) {
+  return window['go']['main']['App']['SetRemotePassword'](arg1);
 }
 
 export function SetSettings(arg1) {

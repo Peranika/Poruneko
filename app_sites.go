@@ -101,7 +101,7 @@ func (a *App) SiteLogin(siteID model.SiteID, title string, fresh bool) (map[stri
 		}
 		opts.Cookies = append(opts.Cookies, k)
 	}
-	got, err := loginwin.Run(a.ctx, opts)
+	got, err := a.sh.login(opts)
 	switch {
 	case errors.Is(err, loginwin.ErrClosed):
 		return nil, nil
@@ -158,25 +158,34 @@ func (a *App) ViewAction(siteID model.SiteID, view, query, action string) (model
 // OpenAttachment opens an attachment of a work (a file that is not a page) in the browser, from where its site
 // says it is now. Downloading attachments into the library comes later; until then this is how they are reached
 func (a *App) OpenAttachment(key string, index int) error {
-	siteID, id, err := model.ParseKey(key)
+	u, err := a.AttachmentURL(key, index)
 	if err != nil {
 		return err
+	}
+	return a.OpenExternal(u)
+}
+
+// AttachmentURL is where an attachment of a work is (for a browser of remote access to open itself)
+func (a *App) AttachmentURL(key string, index int) (string, error) {
+	siteID, id, err := model.ParseKey(key)
+	if err != nil {
+		return "", err
 	}
 	p, err := site.Get(siteID)
 	if err != nil {
-		return err
+		return "", err
 	}
 	src, ok := p.(site.AttachmentSource)
 	if !ok {
-		return apperr.New("site.noAction", "the site has no attachments")
+		return "", apperr.New("site.noAction", "the site has no attachments")
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, time.Minute)
 	defer cancel()
 	at, err := src.Attachment(ctx, id, index)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return a.OpenExternal(at.URL)
+	return at.URL, nil
 }
 
 // WebURL returns the web page of a work on its site ("" when there is none, e.g. local archives)
@@ -194,19 +203,66 @@ func (a *App) List(q model.ListQuery) (*model.ListResult, error) {
 	}
 	// the app filters by page count and stats itself, for every plugin (one may have done it already)
 	r.FilterPages(q.MinPages, q.MaxPages)
-	r.FilterStats(browseSpec(p.ID()), q.Filters, a.st.OwnersOf(p.ID()))
+	r.FilterStats(browseSpec(p.ID()), q.Filters, a.ownerValues(p.ID(), q.Filters, r.Items))
 	return r, nil
 }
 
-// OwnerSettings are the values of a site's filters kept for one owner of its works (such as an X user), which
-// override the common ones for that owner's works wherever they are listed
-func (a *App) OwnerSettings(siteID model.SiteID, owner string) map[string]string {
-	return a.st.OwnerValues(siteID, owner)
+// ownerValues are the values of a site's filters kept for the owners of the works listed, worked out with the
+// common values of the list (owner -> filter id -> value)
+func (a *App) ownerValues(siteID model.SiteID, common map[string]string, items []model.GallerySummary) map[string]map[string]string {
+	out := map[string]map[string]string{}
+	for _, it := range items {
+		if it.Owner == "" {
+			continue
+		}
+		if _, done := out[it.Owner]; !done {
+			o := a.st.Owner(siteID, it.Owner)
+			out[it.Owner] = o.Resolve(common)
+		}
+	}
+	return out
 }
 
-// SetOwnerSetting keeps the value of a filter for one owner of a site's works ("" goes back to the common value)
-func (a *App) SetOwnerSetting(siteID model.SiteID, owner, filterID, value string) map[string]string {
-	return a.st.SetOwnerValue(siteID, owner, filterID, value)
+// OwnerSettings are the values of a site's filters kept for one owner of its works (such as an X user), which
+// override the common ones for that owner's works wherever they are listed. They are kept as shares of the common
+// values, so they are worked out with the common values the screen has (filter id -> value)
+func (a *App) OwnerSettings(siteID model.SiteID, owner string, common map[string]string) map[string]string {
+	o := a.st.Owner(siteID, owner)
+	return o.Resolve(common)
+}
+
+// SetOwnerSetting keeps the value of a filter for one owner of a site's works ("" goes back to the common value),
+// as a share of the common values the screen has
+func (a *App) SetOwnerSetting(siteID model.SiteID, owner, filterID, value string, common map[string]string) map[string]string {
+	o := a.st.SetOwnerValue(siteID, owner, filterID, value, common[filterID])
+	return o.Resolve(common)
+}
+
+// scaleOwnerValues turns the owners' values kept by older versions as they were into shares of the common values
+// they are used with now (the sites' saved filter values, or the plugins' defaults), so they show the same
+func (a *App) scaleOwnerValues() {
+	settings := a.st.Settings()
+	bySite := map[model.SiteID]map[string]string{}
+	a.st.ScaleOwnerValues(func(siteID model.SiteID) map[string]string {
+		if c, ok := bySite[siteID]; ok {
+			return c
+		}
+		out := map[string]string{}
+		if spec := browseSpec(siteID); spec != nil {
+			for _, f := range spec.Filters {
+				if f.Stat == "" {
+					continue
+				}
+				v, ok := settings.PluginSettings[siteID][f.ID]
+				if !ok {
+					v = f.Default
+				}
+				out[f.ID] = v
+			}
+		}
+		bySite[siteID] = out
+		return out
+	})
 }
 
 // browseSpec is what a site's plugin says about its screens (nil for none)

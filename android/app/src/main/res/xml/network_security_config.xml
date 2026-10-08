@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- the computer's remote access is plain HTTP, on the home network or a mesh VPN (any private address, which
+         cannot be listed here) -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

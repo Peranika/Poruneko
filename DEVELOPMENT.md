@@ -61,6 +61,25 @@ On distributions that still ship WebKitGTK 4.0 (`libwebkit2gtk-4.0-dev`), drop `
 - **Window position**: not remembered between runs.
 - **Data folder**: `~/Library/Application Support/Poruneko` on macOS and `~/.config/Poruneko` on Linux (`%AppData%\Poruneko` on Windows).
 
+### Android
+
+The Android app (`android/`) is a client of the desktop app's remote access (see Remote access): a WebView that
+opens the PC's address full screen, with the back button. It asks for the address once (and again when the PC
+cannot be reached); the page can ask the app for full screen with the system bars hidden, the clipboard, and
+changing the address (`window.PorunekoAndroid`, `MainActivity.AndroidPage`). The screen itself is the desktop
+app's, laid out for a phone (see Remote access).
+
+Requirements: the Android SDK (platform 35) and JDK 17+ (Android Studio's `jbr` works). Write the SDK's folder in
+`android/local.properties` (`sdk.dir=C:/Users/<you>/AppData/Local/Android/Sdk`) or set `ANDROID_HOME`.
+
+```sh
+cd android
+./gradlew assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease    # release build (signed with the debug key for now)
+```
+
+In a debug build the WebView can be inspected from `chrome://inspect`. In the emulator the PC is `10.0.2.2`.
+
 ### Environment variables
 
 | Variable | Effect |
@@ -68,6 +87,48 @@ On distributions that still ship WebKitGTK 4.0 (`libwebkit2gtk-4.0-dev`), drop `
 | `PORUNEKO_DATA_DIR` | Use this folder instead of `%AppData%\Poruneko` for app data |
 | `PORUNEKO_DEBUG=1` | Log every image request served by imgserver |
 | `PORUNEKO_START_HIDDEN=1` | Start without showing the window (to operate it from the browser in dev mode) |
+| `PORUNEKO_REMOTE_BIND` | Remote access listens only on this address (`127.0.0.1` to try it without the firewall asking) |
+
+## App icon
+
+`build/appicon.svg` is the icon (the P alone is centered across); `frontend/src/assets/icon.svg` is the same. The
+Android app's adaptive icon has the P and the heart without their ground in
+`android/icon/ic_launcher_foreground.svg`, on `@color/ic_launcher_background`. Render them with Edge (it draws the
+heart's outline under its fill, `paint-order`, which ImageMagick's SVG renderer does not):
+
+```sh
+msedge --headless=new --default-background-color=00000000 --window-size=1024,1024 --screenshot=build/appicon.png file:///<repo>/build/appicon.svg
+magick build/appicon.png -define icon:auto-resize=256,128,64,48,32,24,16 build/windows/icon.ico
+magick build/appicon.png -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+msedge --headless=new --default-background-color=00000000 --window-size=432,432 --screenshot=android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png file:///<repo>/android/icon/ic_launcher_foreground.svg
+```
+
+## Remote access
+
+Settings → Remote access lets browsers on the user's other devices use the desktop app (`internal/remote`,
+`app_remote.go`): the same screen, API and images as the Android app's backend, on port 47392, behind a password
+(PBKDF2; sessions are 30-day cookies). Only clients on private networks connect (loopback, 10/8, 172.16/12,
+192.168/16, link-local, IPv6 ULA), and 100.64.0.0/10 (mesh VPNs such as NordVPN Meshnet and Tailscale) only when this
+machine also has an address in it, since internet providers use that range for carrier-grade NAT too. The API leaves
+out what would act on the computer itself (`remoteDenied`: dialogs, the window, opening links, plugins, sign-in,
+updates, remote access itself), and the browser opens links and goes full screen on its own (`<html data-remote>`,
+`isRemote` in `backend.ts`). The browser can add the app to its home screen (`frontend/public`: the manifest and
+icons). Each device signs in with a name and has its own value of the settings about how the app looks and works on it
+(`DEVICE_KEYS` in `deviceSettings.ts`: the viewer, the text size, the theme, the keys...), kept by the computer under
+that name (`/remote/device`), so it finds them from any of the computer's addresses; the other settings are the
+computer's.
+
+On a phone or a tablet the screen is laid out for touch. Below 760px wide (`@media (max-width: 760px)` in
+`style.css`, `useCompact`) the tabs are a bar along the bottom, the side panels (a work's info, the lists' groups)
+slide over the content, and a work opens straight in the viewer, which shows one page at a time while the phone is
+held upright. On a touch screen (`<html data-touch>`, `useTouch`) the viewer turns pages by swiping, tapping the
+middle of the page shows its bar, the buttons that hovering brings out are always shown, the bars above a list
+(`ViewTop`) lie over it and slide away while it scrolls down (the list starts below them, so they cover nothing at
+its top and it does not move), their filters can be folded away, and there is no title bar (back is at the head of the tabs, or the Android app's back
+button). Gestures with more fingers (`gestures.ts`: taps with two or three fingers, swipes with two) run actions bound in
+the settings, in the viewer (the key actions, closing and maximizing it) and elsewhere (back and forward); they are
+each device's own settings. To work on it in a browser, run `wails dev` and open `http://127.0.0.1:34115` with the browser's device
+emulation (a phone's size and touch).
 
 ## Project layout
 

@@ -16,6 +16,9 @@ import { UpdateNotice } from './components/UpdateNotice'
 import { useApp } from './state'
 import { useAutoReveal } from './useAutoReveal'
 import { useGlobalNavigation } from './useGlobalNavigation'
+import { useTouch } from './useCompact'
+import { useCollapseOnScroll } from './useCollapseOnScroll'
+import { gestureAction, runViewerGesture, useTouchGestures, viewerOpen } from './gestures'
 import appIcon from './assets/icon.svg'
 
 export default function App() {
@@ -23,6 +26,35 @@ export default function App() {
   const [immersive, setImmersive] = useState(false)
 
   useGlobalNavigation(settings, nav.back, nav.forward)
+
+  // the Android back button (MainActivity calls window.poruneko.back): first what Esc closes (a dialog, the
+  // viewer's full screen) and a work's info, then back. false when there is nothing to go back to (the app goes to the background)
+  const backState = useRef({ nav, immersive })
+  backState.current = { nav, immersive }
+  useEffect(() => {
+    const w = window as unknown as { poruneko?: { back(): boolean } }
+    w.poruneko = {
+      back: () => {
+        const { nav, immersive } = backState.current
+        if (immersive || document.querySelector('.modal-backdrop')) {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+          return true
+        }
+        // a work's info over its pages closes back to the pages
+        const infoToggle = document.querySelector<HTMLElement>('.view.gallery:not(.panel-closed) .panel-toggle')
+        if (infoToggle) {
+          infoToggle.click()
+          return true
+        }
+        if (!nav.canBack) return false
+        nav.back()
+        return true
+      }
+    }
+    return () => {
+      delete w.poruneko
+    }
+  }, [])
 
   const r = nav.route
   // the sidebar keeps the tab of the screen a work was opened from while it is open
@@ -49,13 +81,24 @@ export default function App() {
     }
   }
 
-  // on the gallery page the viewer uses the full height, so the title bar only overlays it when the cursor is at the top edge
-  const autoChrome = r.name === 'gallery' && !immersive
+  // on the gallery page the viewer uses the full height, so the title bar only overlays it when the cursor is at the
+  // top edge (on a touch screen, which has no cursor, it stays)
+  const touch = useTouch()
+  const autoChrome = r.name === 'gallery' && !immersive && !touch
   const titlebarRef = useRef<HTMLElement>(null)
   const titlebarVisible = useAutoReveal(autoChrome, titlebarRef, (e) => e.clientY < 56)
+  // on a touch screen the bars above a list go away while it scrolls down
+  const barsHidden = useCollapseOnScroll(touch, nav.entryId)
+  // gestures with more than one finger: the viewer's while it is open, else going back and forward
+  useTouchGestures(touch, (g) => {
+    if (viewerOpen()) return runViewerGesture(gestureAction(settings, 'viewer', g))
+    const action = gestureAction(settings, 'list', g)
+    if (action === 'back') nav.back()
+    else if (action === 'forward') nav.forward()
+  })
 
   return (
-    <div className={`app ${immersive ? 'immersive' : ''} ${autoChrome ? 'chrome-auto' : ''} ${autoChrome && !titlebarVisible ? 'chrome-hidden' : ''}`}>
+    <div className={`app ${immersive ? 'immersive' : ''} ${autoChrome ? 'chrome-auto' : ''} ${autoChrome && !titlebarVisible ? 'chrome-hidden' : ''} ${barsHidden ? 'bars-hidden' : ''}`}>
       <header ref={titlebarRef} className="titlebar">
         <div className="titlebar-nav">
           <button className="icon-btn" disabled={!nav.canBack} onClick={nav.back} title={t('app.back')}>
@@ -85,6 +128,12 @@ export default function App() {
 
       <div className="body">
         <nav className="sidebar">
+          {/* back, where there is no title bar (a touch device using the computer's screen; not the Android app,
+              whose own back button goes back) */}
+          <button className="sidebar-back" disabled={!nav.canBack} onClick={nav.back} title={t('app.back')}>
+            <Icon name="back" size={20} />
+            <span>{t('app.backShort')}</span>
+          </button>
           {/* the local folders first, each a tab; then what the site plugins add */}
           {dirs.map((d) => (
             <button
@@ -97,7 +146,7 @@ export default function App() {
               <span>{d.name}</span>
             </button>
           ))}
-          <button className="add-tab" onClick={() => void addDir()} title={t('settings.localDirAdd')}>
+          <button className="add-tab local-only" onClick={() => void addDir()} title={t('settings.localDirAdd')}>
             <Icon name="plus" size={16} />
           </button>
           {/* each site is one tab: its list, bookmarks and Favorites pop up from it */}
@@ -130,7 +179,7 @@ export default function App() {
             ) : (
               <div className="center muted">
                 <p>{t('library.noDirs')}</p>
-                <button className="btn" onClick={() => void addDir()}>
+                <button className="btn local-only" onClick={() => void addDir()}>
                   <Icon name="plus" size={14} /> {t('settings.localDirAdd')}
                 </button>
               </div>

@@ -29,6 +29,7 @@ export const ja = {
   app: {
     downloadingNow: 'ダウンロード中',
     back: '戻る (Alt+←)',
+    backShort: '戻る',
     forward: '進む (Alt+→)',
     minimize: '最小化',
     maximize: '最大化',
@@ -279,8 +280,9 @@ export const ja = {
 
   viewHeader: {
     own: 'このユーザーの{filter}',
-    ownTitle: 'このユーザーのポストには、どの一覧でも共通の設定の代わりにこの値を使います',
-    common: '共通の設定（{value}）'
+    ownTitle: 'このユーザーのポストには、どの一覧でも共通の設定の代わりにこの値を使います。値は共通の設定に対する割合で保存され、共通の設定を変えるとそれに合わせて変わります（共通が 1000 の時に 100 にすると、共通を 10000 にした時は 1000）',
+    common: '共通の設定（{value}）',
+    ownBetween: '{n} 以上'
   },
 
   browse: {
@@ -359,6 +361,7 @@ export const ja = {
     firstWork: '最初の作品です',
     nextFailed: '次の作品を読み込めませんでした: {error}',
     closePanel: '情報パネルを閉じる',
+    read: '読む',
     openPanel: '情報パネルを開く',
     loadFailed: '作品情報を取得できませんでした',
     origin: '元の作品:',
@@ -447,7 +450,9 @@ export const ja = {
     listView: 'リスト表示',
     gridView: 'グリッド表示',
     thumbSize: 'サムネイルの大きさ（ダブルクリックで元に戻す）',
-    resizePanel: 'ドラッグで幅を変更（ダブルクリックで元に戻す）'
+    resizePanel: 'ドラッグで幅を変更（ダブルクリックで元に戻す）',
+    openPanel: '絞り込みを開く',
+    closePanel: '絞り込みを閉じる'
   },
 
   paged: {
@@ -625,6 +630,12 @@ export const ja = {
     duckduckgoHint: 'アーティスト名で Web 検索し、結果のページ名（pixiv・X・FANBOX など）から作者名を読みます。短時間に何度も検索すると DuckDuckGo に拒否されることがあり、その時は次の補完先に進みます',
     plugins: 'プラグイン',
     noPlugins: '読み込まれたプラグインはありません',
+    addPlugin: 'プラグインを追加',
+    addPluginHint: 'プラグインのファイル（.wasm）を plugins フォルダにコピーします。同じプラグインの新しい版は古い版と置き換わります',
+    addPluginButton: 'ファイルを選ぶ',
+    addPluginTitle: 'プラグイン（.wasm）を選ぶ',
+    pluginsAdded: '追加しました: {names}。使うには再起動してください',
+    restart: '再起動',
     pluginHosts: '接続先: {hosts}',
     pluginFormats: 'Susie 書庫プラグイン（{formats}）',
     pluginDefault: '既定の{filter}',
@@ -755,6 +766,52 @@ export const ja = {
     resetButton: '表紙に戻す'
   },
 
+  viewTop: {
+    fold: '絞り込みをしまう',
+    unfold: '絞り込みを出す'
+  },
+  gestures: {
+    title: '指の操作',
+    hint: '2本指・3本指のタップと、2本指のスワイプに操作を割り当てます（指の間隔が変わる動きはピンチとして扱いません）。Android は3本指の上下スワイプがスクリーンショットになる機種が多く、iPad は3本指の操作がコピー・ペーストに使われます',
+    reset: '初期値に戻す',
+    viewer: 'ビューア',
+    list: '一覧など',
+    none: 'なし',
+    closeViewer: 'ビューアを閉じる',
+    maximize: 'ビューアを最大化（全画面）',
+    ids: {
+      swipe2Left: '2本指で左へスワイプ',
+      swipe2Right: '2本指で右へスワイプ',
+      swipe2Up: '2本指で上へスワイプ',
+      swipe2Down: '2本指で下へスワイプ',
+      tap2: '2本指でタップ',
+      tap3: '3本指でタップ'
+    }
+  },
+  androidConnect: {
+    title: '接続先の PC',
+    current: '接続中: {url}',
+    hint: 'PC の設定（リモートアクセス）に表示されるアドレスに変えられます',
+    change: '変更'
+  },
+  remote: {
+    title: 'リモートアクセス',
+    hint: 'タブレットやスマホのブラウザから、この PC の Poruneko を使えるようにします。家の Wi-Fi のほか、NordVPN Meshnet や Tailscale でつながった外出先の端末からも使えます（それ以外のインターネットからは接続できません）。使う間は PC を起動したままにしてください',
+    password: 'パスワード',
+    passwordHint: 'ブラウザでログインする時のパスワードです（8 文字以上）',
+    passwordSet: '設定済み。新しく設定すると、ログイン中の端末はログアウトします',
+    setPassword: '設定',
+    passwordSaved: 'パスワードを設定しました',
+    enable: 'リモートアクセスを有効にする',
+    enableHint: '初めて有効にした時、Windows のファイアウォールの確認が出たら許可してください',
+    failed: '開始できませんでした: {error}',
+    urls: '接続先',
+    urlsHint: '使う端末のブラウザで開いてください。Meshnet や Tailscale では 100. で始まるアドレスを使います。ホーム画面に追加するとアプリのように開けます',
+    sessions: 'ログイン中の端末: {names}',
+    deviceSettingsHint: '表示・ビューア・キーなどの設定は、ログイン時に付けた端末の名前ごとに保存されます（この PC の設定は変わりません）',
+    signOutAll: 'すべてログアウト',
+    signedOut: 'すべての端末をログアウトしました'
+  },
   update: {
     title: 'アップデート',
     available: 'Poruneko {version} が利用できます',
@@ -783,7 +840,15 @@ export const ja = {
   /** Errors returned from Go (code -> text). {detail} is the English text of the original error */
   errors: {
     plugin: {
-      message: '{text}'
+      message: '{text}',
+      notWasm: 'プラグインのファイル（.wasm）を選んでください',
+      invalid: 'Poruneko のプラグインではありません: {detail}',
+      copyFailed: 'プラグインをコピーできませんでした: {detail}'
+    },
+    remote: {
+      shortPassword: 'パスワードは {min} 文字以上にしてください',
+      noPassword: '先にパスワードを設定してください',
+      listenFailed: 'リモートアクセスを開始できませんでした: {detail}'
     },
     site: {
       noAction: 'このサイトではその操作はできません'

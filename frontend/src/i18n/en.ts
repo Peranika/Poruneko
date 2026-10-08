@@ -29,6 +29,7 @@ export const en: Dict = {
   app: {
     downloadingNow: 'Downloading',
     back: 'Back (Alt+←)',
+    backShort: 'Back',
     forward: 'Forward (Alt+→)',
     minimize: 'Minimize',
     maximize: 'Maximize',
@@ -290,8 +291,9 @@ export const en: Dict = {
 
   viewHeader: {
     own: '{filter} for this user',
-    ownTitle: "This user's posts use this value instead of the common one in every list",
-    common: 'Common ({value})'
+    ownTitle: "This user's posts use this value instead of the common one in every list. It is kept as a share of the common value and follows it when it changes (100 set while the common value is 1000 becomes 1,000 once it is 10,000)",
+    common: 'Common ({value})',
+    ownBetween: '{n}+'
   },
 
   browse: {
@@ -356,6 +358,7 @@ export const en: Dict = {
     firstWork: 'This is the first work',
     nextFailed: 'Could not load the next work: {error}',
     closePanel: 'Close the info panel',
+    read: 'Read',
     openPanel: 'Open the info panel',
     loadFailed: 'Could not load the gallery info',
     origin: 'Source gallery:',
@@ -444,7 +447,9 @@ export const en: Dict = {
     listView: 'List view',
     gridView: 'Grid view',
     thumbSize: 'Thumbnail size (double-click to reset)',
-    resizePanel: 'Drag to resize (double-click to reset)'
+    resizePanel: 'Drag to resize (double-click to reset)',
+    openPanel: 'Open the filters',
+    closePanel: 'Close the filters'
   },
 
   paged: {
@@ -622,6 +627,12 @@ export const en: Dict = {
     duckduckgoHint: 'Searches the web for the artist name and reads the creator name from result page titles (pixiv, X, FANBOX, etc.). DuckDuckGo may refuse frequent searches; then the next source is tried',
     plugins: 'Plugins',
     noPlugins: 'No plugins loaded',
+    addPlugin: 'Add a plugin',
+    addPluginHint: 'Copies a plugin file (.wasm) into the plugins folder. A newer version of a plugin replaces the old one',
+    addPluginButton: 'Choose a file',
+    addPluginTitle: 'Choose a plugin (.wasm)',
+    pluginsAdded: 'Added: {names}. Restart to use them',
+    restart: 'Restart',
     pluginHosts: 'connects to: {hosts}',
     pluginFormats: 'Susie archive plug-in ({formats})',
     pluginDefault: 'Default {filter}',
@@ -752,6 +763,52 @@ export const en: Dict = {
     resetButton: 'Reset to cover'
   },
 
+  viewTop: {
+    fold: 'Hide the filters',
+    unfold: 'Show the filters'
+  },
+  gestures: {
+    title: 'Finger gestures',
+    hint: 'Binds actions to taps with two or three fingers and swipes with two (a move that changes the distance between the fingers is a pinch, not a gesture). Many Android phones take a three-finger swipe down as a screenshot, and an iPad uses three-finger gestures for copy and paste',
+    reset: 'Reset to defaults',
+    viewer: 'Viewer',
+    list: 'Lists and other screens',
+    none: 'None',
+    closeViewer: 'Close the viewer',
+    maximize: 'Maximize the viewer (full screen)',
+    ids: {
+      swipe2Left: 'Swipe left with two fingers',
+      swipe2Right: 'Swipe right with two fingers',
+      swipe2Up: 'Swipe up with two fingers',
+      swipe2Down: 'Swipe down with two fingers',
+      tap2: 'Tap with two fingers',
+      tap3: 'Tap with three fingers'
+    }
+  },
+  androidConnect: {
+    title: 'The PC connected to',
+    current: 'Connected to {url}',
+    hint: 'Change it to another address the PC shows in its settings (Remote access)',
+    change: 'Change'
+  },
+  remote: {
+    title: 'Remote access',
+    hint: 'Lets browsers on your tablets and phones use Poruneko on this PC: on the home Wi-Fi, and when away through NordVPN Meshnet or Tailscale (nothing else on the internet can connect). Keep the PC on while using it',
+    password: 'Password',
+    passwordHint: 'The password browsers sign in with (8 characters or more)',
+    passwordSet: 'Set. Setting a new one signs out the devices signed in',
+    setPassword: 'Set',
+    passwordSaved: 'The password is set',
+    enable: 'Turn on remote access',
+    enableHint: 'The first time, allow it if Windows asks about the firewall',
+    failed: 'Could not start: {error}',
+    urls: 'Addresses',
+    urlsHint: 'Open one in the browser of the device. Through Meshnet or Tailscale, use the one starting with 100. Adding it to the home screen opens it like an app',
+    sessions: 'Devices signed in: {names}',
+    deviceSettingsHint: 'The display, viewer and key settings are kept for each device, by the name it signed in with (this PC keeps its own)',
+    signOutAll: 'Sign out all',
+    signedOut: 'All devices are signed out'
+  },
   update: {
     title: 'Updates',
     available: 'Poruneko {version} is available',
@@ -779,7 +836,15 @@ export const en: Dict = {
 
   errors: {
     plugin: {
-      message: '{text}'
+      message: '{text}',
+      notWasm: 'Choose a plugin file (.wasm)',
+      invalid: 'The file is not a Poruneko plugin: {detail}',
+      copyFailed: 'Could not copy the plugin: {detail}'
+    },
+    remote: {
+      shortPassword: 'The password needs {min} characters or more',
+      noPassword: 'Set a password first',
+      listenFailed: 'Could not start remote access: {detail}'
     },
     site: {
       noAction: 'The site cannot do that'
