@@ -170,6 +170,10 @@ func (e *Error) Error() string { return e.Code + ": " + e.Message }
 // maxInstances is how many calls of one plugin can run at the same time
 const maxInstances = 4
 
+// idleClose is how long an instance beyond the first may wait unused before it is closed: an instance's memory
+// never shrinks (a plugin that once read a large list keeps that much), so only one is kept for the next call
+const idleClose = time.Minute
+
 // Plugin is a loaded plugin
 type Plugin struct {
 	Info Info
@@ -180,8 +184,9 @@ type Plugin struct {
 	rt       wazero.Runtime
 	compiled wazero.CompiledModule
 	mu       sync.Mutex
-	idle     []*instance
+	idle     []*instance // least recently used first
 	count    int
+	reaper   *time.Timer // closes the instances idle for idleClose (nil when none is due)
 	free     chan struct{} // a slot for one more call (maxInstances of them)
 
 	// store holds what the plugin keeps for all its instances (store_set / store_get)
@@ -211,7 +216,8 @@ type instance struct {
 	alloc   api.Function
 	freeFn  api.Function
 	call    api.Function
-	pending []byte // the last http_fetch response, until the guest takes it
+	pending []byte    // the last http_fetch response, until the guest takes it
+	used    time.Time // when its last call ended
 }
 
 var (
@@ -335,12 +341,10 @@ func (p *Plugin) Call(ctx context.Context, method string, params, out any) error
 	res, err := inst.invoke(ctx, req)
 	if err != nil {
 		// a trapped instance cannot be trusted any more; start a fresh one next time
-		inst.mod.Close(context.Background())
-		byModule.Delete(inst.mod.Name())
-		ownerOf.Delete(inst.mod.Name())
 		p.mu.Lock()
 		p.count--
 		p.mu.Unlock()
+		inst.close()
 		return fmt.Errorf("plugin %s: %s: %w", p.Info.ID, method, err)
 	}
 	p.put(inst)
@@ -414,9 +418,39 @@ func (p *Plugin) take() (*instance, error) {
 }
 
 func (p *Plugin) put(inst *instance) {
+	inst.used = time.Now()
 	p.mu.Lock()
 	p.idle = append(p.idle, inst)
+	if len(p.idle) > 1 && p.reaper == nil {
+		p.reaper = time.AfterFunc(idleClose, p.reap)
+	}
 	p.mu.Unlock()
+}
+
+// reap closes the instances idle for idleClose but the one used last, and comes again for those idle less long
+func (p *Plugin) reap() {
+	p.mu.Lock()
+	var gone []*instance
+	for len(p.idle) > 1 && time.Since(p.idle[0].used) >= idleClose {
+		gone = append(gone, p.idle[0])
+		p.idle = p.idle[1:]
+		p.count--
+	}
+	p.reaper = nil
+	if len(p.idle) > 1 {
+		p.reaper = time.AfterFunc(idleClose-time.Since(p.idle[0].used), p.reap)
+	}
+	p.mu.Unlock()
+	for _, inst := range gone {
+		inst.close()
+	}
+}
+
+// close ends an instance (its memory is let go)
+func (inst *instance) close() {
+	inst.mod.Close(context.Background())
+	byModule.Delete(inst.mod.Name())
+	ownerOf.Delete(inst.mod.Name())
 }
 
 // invoke writes the request into the guest, runs poruneko_call and reads the response

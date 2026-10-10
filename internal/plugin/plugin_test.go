@@ -112,6 +112,39 @@ func TestPluginConcurrent(t *testing.T) {
 	}
 }
 
+// instances left unused are closed but the one used last, and the plugin goes on working
+func TestIdleInstancesAreClosed(t *testing.T) {
+	p := loadTestPlugin(t)
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(1)
+		go func() { defer wg.Done(); p.Call(context.Background(), "echo", i, nil) }()
+	}
+	wg.Wait()
+	p.mu.Lock()
+	if len(p.idle) < 2 {
+		p.mu.Unlock()
+		t.Skipf("only %d instances started", len(p.idle))
+	}
+	last := p.idle[len(p.idle)-1]
+	for _, inst := range p.idle {
+		inst.used = inst.used.Add(-idleClose)
+	}
+	p.mu.Unlock()
+	p.reap()
+	p.mu.Lock()
+	idle, count := len(p.idle), p.count
+	kept := p.idle[0]
+	p.mu.Unlock()
+	if idle != 1 || count != 1 || kept != last {
+		t.Fatalf("%d idle, %d instances, kept the last used: %v", idle, count, kept == last)
+	}
+	var n float64
+	if err := p.Call(context.Background(), "echo", 7, &n); err != nil || n != 7 {
+		t.Fatalf("after closing: %v %v", n, err)
+	}
+}
+
 // a site plugin as a site: keys are filled in, optional methods follow its features
 func TestSiteAdapter(t *testing.T) {
 	p := loadTestPlugin(t)
