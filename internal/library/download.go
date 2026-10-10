@@ -32,7 +32,13 @@ func NewDownloader(lib *Library, st *store.Store) *Downloader {
 }
 
 func (d *Downloader) setState(key string, fn func(s *model.DownloadState)) {
-	b, ok := d.st.Update(key, func(b *model.Bookmark) { fn(&b.Download) })
+	b, ok := d.st.Update(key, func(b *model.Bookmark) {
+		fn(&b.Download)
+		// how much of a video is there is shown only while it is fetched
+		if b.Download.Status != model.DownloadDownloading {
+			b.Download.Bytes, b.Download.BytesTotal = 0, 0
+		}
+	})
 	if ok {
 		d.OnProgress(key, b.Download)
 	}
@@ -158,7 +164,23 @@ func (d *Downloader) run(ctx context.Context, key string) error {
 		s.Total = total
 	})
 
+	// videos being fetched: how much of each is there (got, total), shown with the pages done
+	var vmu sync.Mutex
+	videos := map[int][2]int64{}
 	var lastEmit atomic.Int64
+	emit := func() {
+		now := time.Now().UnixMilli()
+		if last := lastEmit.Load(); now-last <= 250 || !lastEmit.CompareAndSwap(last, now) {
+			return
+		}
+		vmu.Lock()
+		var got, size int64
+		for _, v := range videos {
+			got, size = got+v[0], size+v[1]
+		}
+		vmu.Unlock()
+		d.setState(key, func(s *model.DownloadState) { s.Done, s.Bytes, s.BytesTotal = int(done.Load()), got, size })
+	}
 	var lastErr atomic.Value
 	fetchPages := func(pages []model.PageInfo) (failed []model.PageInfo) {
 		var mu sync.Mutex
@@ -166,10 +188,25 @@ func (d *Downloader) run(ctx context.Context, key string) error {
 			if ctx.Err() != nil || d.lib.HasPage(key, pg.Index) {
 				return
 			}
-			// concurrent connections are shared by all works and the viewer (the viewer comes first)
-			body, ext, err := d.lib.FetchPage(ctx, p, id, pg.Index, Background)
-			if err == nil {
-				err = d.lib.SavePage(key, pg.Index, ext, body)
+			var err error
+			if pg.Video {
+				// written as it comes and gone on from where it stopped (a video can be hundreds of MB)
+				err = d.lib.SaveVideoPage(ctx, p, id, key, pg.Index, func(got, total int64) {
+					vmu.Lock()
+					videos[pg.Index] = [2]int64{got, total}
+					vmu.Unlock()
+					emit()
+				})
+				vmu.Lock()
+				delete(videos, pg.Index)
+				vmu.Unlock()
+			} else {
+				// concurrent connections are shared by all works and the viewer (the viewer comes first)
+				var body []byte
+				var ext string
+				if body, ext, err = d.lib.FetchPage(ctx, p, id, pg.Index, Background); err == nil {
+					err = d.lib.SavePage(key, pg.Index, ext, body)
+				}
 			}
 			if err != nil {
 				if ctx.Err() == nil {
@@ -180,12 +217,8 @@ func (d *Downloader) run(ctx context.Context, key string) error {
 				}
 				return
 			}
-			n := done.Add(1)
-			now := time.Now().UnixMilli()
-			if now-lastEmit.Load() > 250 {
-				lastEmit.Store(now)
-				d.setState(key, func(s *model.DownloadState) { s.Done = int(n) })
-			}
+			done.Add(1)
+			emit()
 		})
 		return failed
 	}

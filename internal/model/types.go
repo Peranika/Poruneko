@@ -348,6 +348,10 @@ type DownloadState struct {
 	Status string `json:"status"`
 	Done   int    `json:"done"`
 	Total  int    `json:"total"`
+	// Bytes / BytesTotal are how much of the large files being fetched now (videos) is there, while downloading
+	// (BytesTotal 0 when their size is not known)
+	Bytes      int64 `json:"bytes,omitempty"`
+	BytesTotal int64 `json:"bytesTotal,omitempty"`
 	// Error is the English text of the failure reason (shown when there is no ErrorCode; Japanese in older versions)
 	Error string `json:"error,omitempty"`
 	// ErrorCode / ErrorParams are the failure reason (the UI string table key and the values to insert)

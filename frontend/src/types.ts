@@ -148,6 +148,9 @@ export interface DownloadState {
   status: DownloadStatus
   done: number
   total: number
+  /** How much of the videos being fetched is there, while downloading (bytesTotal absent when not known) */
+  bytes?: number
+  bytesTotal?: number
   error?: string
 }
 

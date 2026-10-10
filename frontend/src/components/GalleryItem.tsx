@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react'
 import { isBookmarked, isFileKey, thumbUrl } from '../api'
+import { downloadCount, downloadFraction } from '../downloadProgress'
 import { downloadErrorText, t } from '../i18n'
 import { creatorLabel, optionLabel, shortNumber, statsOf, tagStyle, textOf, typeStyle, viewLink } from '../browseSpec'
 import { altTitle, artistsBesideCircle, bookmarkTitle, displayTitle, sourceClass, sourceLabel, tagLabel } from '../labels'
@@ -39,8 +40,8 @@ export function DownloadBadge({ b }: { b?: Bookmark }) {
   if (d.status === 'downloading' || d.status === 'queued')
     return (
       <span className="chip progress" title={t('download.downloading')}>
-        <span className="bar" style={{ width: `${d.total ? (d.done / d.total) * 100 : 0}%` }} />
-        <span className="label">{d.status === 'queued' ? t('download.queued') : `${d.done}/${d.total}`}</span>
+        <span className="bar" style={{ width: `${downloadFraction(d) * 100}%` }} />
+        <span className="label">{d.status === 'queued' ? t('download.queued') : downloadCount(d)}</span>
       </span>
     )
   if (d.status === 'error')

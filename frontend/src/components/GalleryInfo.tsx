@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { api, isFileKey, isLocalKey, localDirOfKey, siteOfBookmark, thumbUrl } from '../api'
 import { DOWNLOAD_ACTION_ICON, downloadAction, hasSavedFiles, runDownloadAction, type DownloadAction } from '../bookmarkActions'
+import { downloadCount, downloadFraction } from '../downloadProgress'
 import { downloadErrorText, errorText, t } from '../i18n'
 import { creatorLabel, optionLabel, statsOf, tagStyle, textOf, typeStyle } from '../browseSpec'
 import { altTitle, bookmarkTitle, displayTitle, sourceClass, sourceLabel, tagLabel } from '../labels'
@@ -351,7 +352,7 @@ function downloadStateText(b: Bookmark): string {
     case 'done':
       return t('download.doneTitle')
     case 'downloading':
-      return `${t('download.downloading')} ${d.done}/${d.total}`
+      return `${t('download.downloading')} ${downloadCount(d)}`
     case 'queued':
       return t('download.queued')
     case 'paused':
@@ -391,7 +392,7 @@ function DownloadButtons({ b, attachments }: { b: Bookmark; attachments?: Attach
   const action = downloadAction(b)
   const state = downloadStateText(b)
   const busy = d.status === 'downloading' || d.status === 'queued'
-  const percent = d.total ? Math.round((d.done / d.total) * 100) : 0
+  const percent = Math.round(downloadFraction(d) * 100)
   return (
     <>
       {hasSavedFiles(b) && (

@@ -13,6 +13,7 @@ import {
   runDownloadAction,
   type DownloadAction
 } from '../bookmarkActions'
+import { downloadFraction } from '../downloadProgress'
 import { downloadErrorText, errorText, t } from '../i18n'
 import { artistsBesideCircle, bookmarkTitle } from '../labels'
 import { actionTargets, nameRoute, useApp } from '../state'
@@ -329,7 +330,7 @@ function StatusIcons({ b, seriesNo }: { b: Bookmark; seriesNo?: number }) {
     icons.push(
       <span key="dl" className="status-icon progress" title={d.status === 'queued' ? t('download.queued') : t('download.downloading')}>
         <Icon name="download" size={15} />
-        {d.status === 'downloading' && <small>{d.total ? `${Math.floor((d.done / d.total) * 100)}%` : ''}</small>}
+        {d.status === 'downloading' && <small>{d.total ? `${Math.floor(downloadFraction(d) * 100)}%` : ''}</small>}
       </span>
     )
   else if (d.status === 'error')

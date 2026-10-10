@@ -186,6 +186,8 @@ export namespace model {
 	    status: string;
 	    done: number;
 	    total: number;
+	    bytes?: number;
+	    bytesTotal?: number;
 	    error?: string;
 	    errorCode?: string;
 	    errorParams?: Record<string, any>;
@@ -199,6 +201,8 @@ export namespace model {
 	        this.status = source["status"];
 	        this.done = source["done"];
 	        this.total = source["total"];
+	        this.bytes = source["bytes"];
+	        this.bytesTotal = source["bytesTotal"];
 	        this.error = source["error"];
 	        this.errorCode = source["errorCode"];
 	        this.errorParams = source["errorParams"];
