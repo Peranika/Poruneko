@@ -45,6 +45,7 @@ func main() {
 		handOffToRunning(instanceID)
 	}
 	logPath := setupLog()
+	startProfiler()
 	update.Cleanup() // remove the old exe left by the previous update
 	st := store.Open()
 	model.SetUILanguage(resolveUILanguage(st.Settings().UILanguage))

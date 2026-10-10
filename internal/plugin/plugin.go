@@ -186,7 +186,7 @@ type Plugin struct {
 	mu       sync.Mutex
 	idle     []*instance // least recently used first
 	count    int
-	reaper   *time.Timer // closes the instances idle for idleClose (nil when none is due)
+	reaper   *time.Timer   // closes the instances idle for idleClose (nil when none is due)
 	free     chan struct{} // a slot for one more call (maxInstances of them)
 
 	// store holds what the plugin keeps for all its instances (store_set / store_get)

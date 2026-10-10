@@ -90,6 +90,7 @@ func (h *Handler) CancelGallery(key string) int {
 		cancel()
 	}
 	delete(h.active, key)
+	h.lib.StopVideos(key)
 	return n
 }
 
@@ -183,7 +184,39 @@ func contentType(ext string) string {
 func writeImage(w http.ResponseWriter, r *http.Request, body []byte, ext string) {
 	w.Header().Set("Content-Type", contentType(ext))
 	w.Header().Set("Cache-Control", "max-age=86400")
+	if library.IsVideoExt(ext) {
+		limitRange(r)
+	}
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
+}
+
+// videoPart is the most a video's answer holds (the player asks for the rest part by part)
+const videoPart = 8 << 20
+
+// limitRange narrows the range a video is asked for to videoPart from its start. The WebView takes an answer only
+// when all of it is there (held in memory twice: here and by WebView2), and a player asks for a video from where it
+// plays to its end: hundreds of MB for each request of a large one
+func limitRange(r *http.Request) {
+	from, to := int64(0), int64(-1)
+	if h := r.Header.Get("Range"); h != "" {
+		spec, ok := strings.CutPrefix(h, "bytes=")
+		a, b, one := strings.Cut(spec, "-")
+		if !ok || !one || a == "" || strings.Contains(spec, ",") {
+			return // from the end, or more than one range: left as asked
+		}
+		var err error
+		if from, err = strconv.ParseInt(a, 10, 64); err != nil {
+			return
+		}
+		if b != "" {
+			if to, err = strconv.ParseInt(b, 10, 64); err != nil {
+				return
+			}
+		}
+	}
+	if to < 0 || to-from+1 > videoPart {
+		r.Header.Set("Range", "bytes="+strconv.FormatInt(from, 10)+"-"+strconv.FormatInt(from+videoPart-1, 10))
+	}
 }
 
 func writeFile(w http.ResponseWriter, r *http.Request, path string) error {
@@ -202,6 +235,7 @@ func (h *Handler) image(ctx context.Context, w http.ResponseWriter, r *http.Requ
 		if library.IsVideoExt(pr.Ext) {
 			w.Header().Set("Content-Type", contentType(pr.Ext))
 			w.Header().Set("Cache-Control", "max-age=86400")
+			limitRange(r)
 			http.ServeContent(w, r, "", pr.ModTime, pr)
 			return nil
 		}
@@ -265,6 +299,9 @@ func (h *Handler) remoteImage(ctx context.Context, w http.ResponseWriter, r *htt
 	}
 	ctx, done := h.track(ctx, trackKey)
 	defer done()
+	if r.URL.Query().Has("video") {
+		return h.remoteVideo(ctx, w, r, p, key, id, index)
+	}
 	body, ext, err := h.lib.FetchPage(ctx, p, id, index, library.Foreground)
 	if err != nil {
 		return err
@@ -279,6 +316,30 @@ func (h *Handler) remoteImage(ctx context.Context, w http.ResponseWriter, r *htt
 		}()
 	}
 	writeImage(w, r, body, ext)
+	return nil
+}
+
+// remoteVideo plays a video page from the site: fetched to a temporary file as it is played (not into memory, once
+// for all the player's range requests) and kept with the work once all of it is there, if it is bookmarked
+func (h *Handler) remoteVideo(ctx context.Context, w http.ResponseWriter, r *http.Request, p site.Provider, key, id string, index int) error {
+	var save func(path, ext string)
+	if h.st.Has(key) && h.isSitePage(key, index) {
+		save = func(path, ext string) {
+			if h.lib.SavePageFile(key, index, ext, path) == nil && h.OnPageSaved != nil {
+				h.OnPageSaved(key)
+			}
+		}
+	}
+	v, err := h.lib.OpenVideo(ctx, p, id, key, index, save)
+	if err != nil {
+		return err
+	}
+	defer v.Close()
+	w.Header().Set("Content-Type", contentType(v.Ext))
+	// the file is there already: the player's own cache would only hold it twice
+	w.Header().Set("Cache-Control", "no-store")
+	limitRange(r)
+	http.ServeContent(w, r, "", time.Time{}, v)
 	return nil
 }
 

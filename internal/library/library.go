@@ -68,10 +68,11 @@ type Library struct {
 	gates   map[string]*gate // limit concurrent connections to each site
 	pmu     sync.Mutex
 	pending map[string]*pendingFetch // pages being fetched (merges concurrent fetches of the same page)
+	videos  *videoCache              // the viewer's videos, fetched to temporary files
 }
 
 func New(st *store.Store) *Library {
-	return &Library{st: st, zips: newZipCache(8), pending: map[string]*pendingFetch{}}
+	return &Library{st: st, zips: newZipCache(8), pending: map[string]*pendingFetch{}, videos: newVideoCache(videoCacheDir())}
 }
 
 // rootFor is where a work's files are saved: its site's save location (a page range work: its source's site)

@@ -268,6 +268,9 @@ export const imageUrl = (key: string, index: number): string => {
   return `/poru/img/${site}/${encodeURIComponent(id)}/${index}`
 }
 
+/** Video page URL: a video of a site is fetched to a temporary file and played from it as it comes */
+export const videoUrl = (key: string, index: number): string => `${imageUrl(key, index)}?video=1`
+
 // the thumbnail of page range bookmarks depends on a setting, so include it in the URL to refetch when it changes
 let rangeThumb = ''
 export const setRangeThumbSetting = (v: string): void => {

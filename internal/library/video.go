@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,26 +27,39 @@ const (
 // SaveVideoPage downloads a video page of a work into the work dir. A video can be hundreds of MB, so it is written
 // as it comes and not held in memory, and after a broken transfer it goes on from where it stopped (what has come is
 // kept in a .part file, also over a pause or a restart). progress is told how much of it is there (total 0 when its
-// size is not known)
+// size is not known). One the viewer has played all of is taken from its file
 func (l *Library) SaveVideoPage(ctx context.Context, p site.Provider, id, key string, index int, progress func(got, total int64)) error {
+	if path, ext, ok := l.videos.complete(key, index); ok {
+		return l.SavePageFile(key, index, ext, path)
+	}
 	g := l.gateOf(string(p.ID()))
 	if !g.acquire(ctx, Background, l.st.Settings().DownloadConcurrency, id) {
 		return ctx.Err()
 	}
 	defer g.release(Background)
+	return retryVideo(ctx, p, id, index, func(src *site.ImageSource) (bool, error) {
+		if src.Entry != "" {
+			// a file inside an archive of the site: taken out of it as other pages are
+			body, err := pageArchives.entry(ctx, src)
+			if err != nil {
+				return false, err
+			}
+			return true, l.SavePage(key, index, src.Ext, body)
+		}
+		path := filepath.Join(l.WorkDir(key), pageBase(index)+"."+strings.ToLower(src.Ext))
+		return resumeURL(ctx, src.URL, src.Headers, path, progress)
+	})
+}
+
+// retryVideo asks the site where a video page is and fetches it with try, again after a failure: a try that got
+// some of it goes on at once, and videoTries in a row that got nothing give up
+func retryVideo(ctx context.Context, p site.Provider, id string, index int, try func(src *site.ImageSource) (got bool, err error)) error {
 	retry := false
 	for fails := 0; ; {
 		src, err := p.Image(ctx, id, index, retry)
 		got := false
-		if err == nil && src.Entry != "" {
-			// a file inside an archive of the site: taken out of it as other pages are
-			var body []byte
-			if body, err = pageArchives.entry(ctx, src); err == nil {
-				return l.SavePage(key, index, src.Ext, body)
-			}
-		} else if err == nil {
-			path := filepath.Join(l.WorkDir(key), pageBase(index)+"."+strings.ToLower(src.Ext))
-			if got, err = resumeURL(ctx, src.URL, src.Headers, path, progress); err == nil {
+		if err == nil {
+			if got, err = try(src); err == nil {
 				return nil
 			}
 		}
@@ -68,6 +82,72 @@ func (l *Library) SaveVideoPage(ctx context.Context, p site.Provider, id, key st
 	}
 }
 
+// errNotThePart is a server's answer to a range that is not the part asked for: what was kept is not of this file
+var errNotThePart = errors.New("the server sent another part than the one asked for")
+
+// rangeBody is the body of a range request: what follows Start of a file of Total bytes (0 when not known)
+type rangeBody struct {
+	io.Reader
+	Start, Total int64
+	close        func()
+}
+
+func (b *rangeBody) Close() { b.close() }
+
+// rangeGet asks for what is at url from byte from on. A server that does not take ranges sends it all (Start 0); a
+// from at the end of the file gives an empty body; errNotThePart when what is kept up to from cannot be this file.
+// The body is let go when nothing comes for videoStall
+func rangeGet(ctx context.Context, url string, headers map[string]string, from int64) (*rangeBody, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	req, err := netx.NewRequest(ctx, url)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	if from > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", from))
+	}
+	// a server that does not answer is given up too
+	answer := time.AfterFunc(videoStall, cancel)
+	res, err := netx.Client().Do(req)
+	answer.Stop()
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	fail := func(err error) (*rangeBody, error) {
+		res.Body.Close()
+		cancel()
+		return nil, err
+	}
+	var start, total int64
+	switch res.StatusCode {
+	case http.StatusPartialContent:
+		s, size, ok := contentRange(res.Header.Get("Content-Range"))
+		if !ok || s != from {
+			return fail(errNotThePart)
+		}
+		start, total = s, size
+	case http.StatusOK:
+		total = max(0, res.ContentLength)
+	case http.StatusRequestedRangeNotSatisfiable:
+		// all of it was kept already (the last try stopped just before it was done), or it is not this file
+		if _, size, ok := contentRange(res.Header.Get("Content-Range")); ok && size == from {
+			res.Body.Close()
+			cancel()
+			return &rangeBody{Reader: strings.NewReader(""), Start: from, Total: from, close: func() {}}, nil
+		}
+		return fail(errNotThePart)
+	default:
+		return fail(&netx.HTTPError{Status: res.StatusCode, URL: url})
+	}
+	body, stop := netx.StallReader(res.Body, videoStall, cancel)
+	return &rangeBody{Reader: body, Start: start, Total: total, close: func() { stop(); res.Body.Close(); cancel() }}, nil
+}
+
 // resumeURL writes what is at url to path, going on from what an earlier try left in path+".part" (a server that
 // does not take ranges sends it all again). got reports whether this try got any of it
 func resumeURL(ctx context.Context, url string, headers map[string]string, path string, progress func(got, total int64)) (got bool, err error) {
@@ -76,52 +156,19 @@ func resumeURL(ctx context.Context, url string, headers map[string]string, path 
 	if fi, err := os.Stat(part); err == nil {
 		have = fi.Size()
 	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	req, err := netx.NewRequest(ctx, url)
-	if err != nil {
-		return false, err
-	}
-	for k, v := range headers {
-		req.Header.Set(k, v)
-	}
-	if have > 0 {
-		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", have))
-	}
-	// a server that does not answer is given up too
-	answer := time.AfterFunc(videoStall, cancel)
-	res, err := netx.Client().Do(req)
-	answer.Stop()
-	if err != nil {
-		return false, err
-	}
-	defer res.Body.Close()
-	total := int64(0)
-	switch res.StatusCode {
-	case http.StatusPartialContent:
-		start, size, ok := contentRange(res.Header.Get("Content-Range"))
-		if !ok || start != have {
-			// not the part asked for: started again from nothing
-			os.Remove(part)
-			return false, fmt.Errorf("unexpected range %q for %d: %s", res.Header.Get("Content-Range"), have, url)
-		}
-		total = size
-	case http.StatusOK:
-		have = 0
-		total = max(0, res.ContentLength)
-	case http.StatusRequestedRangeNotSatisfiable:
-		// the part is as long as the file (the last try stopped before it was named) or it is not this file
-		if _, size, ok := contentRange(res.Header.Get("Content-Range")); ok && size == have {
-			return false, os.Rename(part, path)
-		}
+	rb, err := rangeGet(ctx, url, headers, have)
+	if err == errNotThePart {
+		// started again from nothing next time
 		os.Remove(part)
-		return false, &netx.HTTPError{Status: res.StatusCode, URL: url}
-	default:
-		return false, &netx.HTTPError{Status: res.StatusCode, URL: url}
 	}
+	if err != nil {
+		return false, err
+	}
+	defer rb.Close()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return false, err
 	}
+	have = rb.Start
 	flags := os.O_WRONLY | os.O_CREATE | os.O_APPEND
 	if have == 0 {
 		flags = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
@@ -130,15 +177,13 @@ func resumeURL(ctx context.Context, url string, headers map[string]string, path 
 	if err != nil {
 		return false, err
 	}
-	progress(have, total)
-	// as long as it takes while data comes; let go when nothing comes for a while
-	body, stop := netx.StallReader(res.Body, videoStall, cancel)
-	n, err := io.Copy(f, &countingReader{r: body, onRead: func(n int64) { progress(have+n, total) }})
-	stop()
+	progress(have, rb.Total)
+	// as long as it takes while data comes
+	n, err := io.Copy(f, &countingReader{r: rb, onRead: func(n int64) { progress(have+n, rb.Total) }})
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
-	if err == nil && total > 0 && have+n != total {
+	if err == nil && rb.Total > 0 && have+n != rb.Total {
 		err = io.ErrUnexpectedEOF
 	}
 	if err != nil {

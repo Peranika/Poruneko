@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { imageUrl, isFileKey, thumbUrl } from '../../api'
+import { imageUrl, isFileKey, thumbUrl, videoUrl } from '../../api'
 import { useBackdropClose } from '../../backdrop'
 import { comboFromKey, comboFromMouse, isTyping, type ActionId } from '../../keybindings'
 import type { PageInfo, ViewerSettings } from '../../types'
@@ -681,7 +681,7 @@ export function Viewer(props: Props) {
         key={i}
         index={i}
         marker={markerOf(i)}
-        src={imageUrl(galleryKey, i)}
+        src={videoUrl(galleryKey, i)}
         w={w}
         h={h}
         onEnded={slideshow ? () => videoEnded.current?.() : undefined}
