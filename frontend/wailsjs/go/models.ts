@@ -891,6 +891,7 @@ export namespace model {
 	    page: number;
 	    minPages?: number;
 	    maxPages?: number;
+	    refresh?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new ListQuery(source);
@@ -905,6 +906,7 @@ export namespace model {
 	        this.page = source["page"];
 	        this.minPages = source["minPages"];
 	        this.maxPages = source["maxPages"];
+	        this.refresh = source["refresh"];
 	    }
 	}
 	export class ListResult {

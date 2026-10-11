@@ -334,7 +334,9 @@ export const en: Dict = {
     fromClipboard: 'From clipboard',
     fromClipboardTitle: 'Shows what the URL (or text) on the clipboard is for',
     viewHint: 'Enter something above, or paste it from the clipboard',
-    empty: 'No matching works'
+    empty: 'No matching works',
+    refresh: 'Refresh',
+    refreshTitle: 'Reads the list from the site again and shows it from the first page'
   },
 
   fileName: {

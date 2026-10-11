@@ -17,6 +17,9 @@ type ListQuery struct {
 	// page and counts them in Hidden itself, so a plugin can leave them alone
 	MinPages int `json:"minPages,omitempty"`
 	MaxPages int `json:"maxPages,omitempty"`
+	// Refresh: the user asked for the list again (its refresh button), so what is kept of it is not used:
+	// CachedList reads it afresh by itself
+	Refresh bool `json:"refresh,omitempty"`
 }
 
 // ListResult is a page of works

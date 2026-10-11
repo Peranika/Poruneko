@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { t } from '../i18n'
 import { filtersOn, loadMoreOf, savedValue, searchPlaceholder, siteInfo, textOf, viewOf } from '../browseSpec'
@@ -8,7 +8,7 @@ import type { GallerySummary, ListResult, ListQuery } from '../types'
 import { GalleryItem } from './GalleryItem'
 import { HideReadToggle, LayoutToggle, ThumbSizeSlider, thumbSizeStyle, useHideRead, useListLayout, useThumbSize } from './ListControls'
 import { isRead, useReadStates } from '../reads'
-import { listSource } from '../workSequence'
+import { dropPages, listSource } from '../workSequence'
 import { useCardKeyNav } from '../useCardKeyNav'
 import { PagedResults } from './PagedResults'
 import { PageRangeFilter } from './PageRangeFilter'
@@ -66,7 +66,20 @@ export function BrowseView({ q }: { q: ListQuery }) {
   // a value kept for a user changes what is listed: list again
   const [ownerRev, setOwnerRev] = useState(0)
   const resetKey = JSON.stringify(cond) + (ownerRev ? `#${ownerRev}` : '')
-  const load = useCallback((page: number) => api.list({ ...q, page }), [resetKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  // after the refresh button, the pages of this list are read afresh (not from what the plugin keeps)
+  const refreshing = useRef(false)
+  const load = useCallback((page: number) => api.list({ ...q, page, ...(refreshing.current && { refresh: true }) }), [resetKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [refreshRev, setRefreshRev] = useState(0)
+  const refresh = () => {
+    dropPages(resetKey)
+    delete nav.entryState.paged // from the first page, not where it was
+    refreshing.current = true
+    setRefreshRev((n) => n + 1)
+  }
+  // to the top once the list read again is there (not before: its old position would be kept)
+  useEffect(() => {
+    if (refreshRev) scroller.current?.scrollTo({ top: 0 })
+  }, [refreshRev])
   const [hideRead, setHideRead] = useHideRead('browse')
   const reads = useReadStates()
   const renderItem = (s: GallerySummary, page: number, r: ListResult) =>
@@ -88,6 +101,11 @@ export function BrowseView({ q }: { q: ListQuery }) {
             <ViewInput key={q.query} value={q.query} placeholder={textOf(view.placeholder)} onSubmit={enter} />
           ) : (
             <SearchBar value={q.query} onSubmit={search} placeholder={searchPlaceholder(site)} site={site} />
+          )}
+          {!(view && !q.query) && (
+            <button className="icon-btn" title={t('browse.refreshTitle')} aria-label={t('browse.refresh')} onClick={refresh}>
+              <Icon name="refresh" />
+            </button>
           )}
           <FiltersToggle />
           {/* the site plugin's filters; a value chosen here is used by default from now on */}
@@ -156,7 +174,7 @@ export function BrowseView({ q }: { q: ListQuery }) {
         ) : (
           <PagedResults
             // a value kept for the user changed: list again from the start at once
-            key={ownerRev}
+            key={`${ownerRev}:${refreshRev}`}
             resetKey={resetKey}
             startPage={q.page}
             load={load}

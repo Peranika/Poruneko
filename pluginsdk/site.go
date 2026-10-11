@@ -118,6 +118,8 @@ func Handle(s Site, method string, params json.RawMessage) (any, error) {
 		if err := read(&q); err != nil {
 			return nil, err
 		}
+		refreshing = q.Refresh
+		defer func() { refreshing = false }()
 		return s.List(q)
 	case "work":
 		if err := read(&a); err != nil {

@@ -199,6 +199,9 @@ type ListQuery struct {
 	// may do it too)
 	MinPages int `json:"minPages,omitempty"`
 	MaxPages int `json:"maxPages,omitempty"`
+	// Refresh: the user asked for the list again (its refresh button): plugins read it afresh, not from what they
+	// keep
+	Refresh bool `json:"refresh,omitempty"`
 }
 
 type ListResult struct {

@@ -96,7 +96,9 @@ func main() {}
 **List** is a page of the site's list screen, or of one of the plugin's views. `Query` is the search box as typed (the
 plugin parses it: tag syntax, exclusions, words) or the view's input (`View` is then the view's id); `Filters` are
 the values of the filters on that screen; `Page` starts at 1. `MinPages` / `MaxPages` (0 for no limit) are the page
-count filter: the app takes works outside it off the page itself, so a plugin can leave them alone.
+count filter: the app takes works outside it off the page itself, so a plugin can leave them alone. `Refresh` is set
+when the user asked for the list again (the list's refresh button): keep list pages with `pluginsdk.CachedList`, which
+reads them afresh then.
 
 The result has `Items`, `Total` (-1 when it is not known, such as a timeline: `More` then says there is a next page),
 `Page`, `PerPage`, `Failed` (ids on the page whose info could not be read) and `Hidden` (works the plugin left out).
@@ -174,7 +176,8 @@ Each is one method; the app uses it when the plugin has it.
 - A plugin has no file system, network or timers of its own. The app runs up to 4 instances of a plugin, each
   handling one call at a time: globals are per instance, so treat them as a speed-up only.
 - `pluginsdk.StoreSet` / `StoreGet` keep values every instance sees (in the app's memory: entries expire after 12
-  hours and the oldest go past 20,000); `pluginsdk.Cached(key, maxAge, fetch)` reads one or makes it again.
+  hours and the oldest go past 20,000); `pluginsdk.Cached(key, maxAge, fetch)` reads one or makes it again, and
+  `pluginsdk.CachedList` does the same for a page of a list but makes it again when the user refreshes the list.
 - `pluginsdk.Log(msg)` writes a line to `poruneko.log`.
 
 ## 8. Checking a plugin
@@ -289,7 +292,8 @@ func main() {}
 **List** は、サイトの一覧画面（またはプラグイン独自の画面）の 1 ページです。`Query` は入力されたままの検索欄
 （タグの書き方・除外・単語の読み取りはプラグインが行う）か、独自の画面の入力（`View` はその画面の id）です。
 `Filters` はその画面の絞り込みの値、`Page` は 1 から始まります。`MinPages` / `MaxPages`（0 で制限なし）はページ数の
-絞り込みで、範囲外の作品はアプリが外すので、プラグインは何もしなくて構いません。
+絞り込みで、範囲外の作品はアプリが外すので、プラグインは何もしなくて構いません。`Refresh` は、ユーザーが一覧を
+読み直したとき（一覧の更新ボタン）に付きます。一覧のページは `pluginsdk.CachedList` で保存すると、そのとき読み直されます。
 
 結果は `Items`・`Total`（タイムラインなど件数が分からないときは -1。次のページがあるかは `More`）・`Page`・`PerPage`・
 `Failed`（情報を読めなかった作品の id）・`Hidden`（プラグインが外した作品の数）です。`Summary` について：
@@ -362,6 +366,7 @@ func main() {}
   1 つの呼び出しを処理するので、グローバル変数はそれぞれ別で、高速化のためだけに使ってください。
 - `pluginsdk.StoreSet` / `StoreGet` は、すべての同時実行から見える値を保存します（アプリのメモリ内。12 時間で期限切れ、
   20,000 件を超えると古いものから消える）。`pluginsdk.Cached(key, maxAge, fetch)` はその値を読むか、作り直します。
+  `pluginsdk.CachedList` は一覧のページ用で、同じように動きますが、ユーザーが一覧を更新したときは作り直します。
 - `pluginsdk.Log(msg)` は `poruneko.log` に 1 行書きます。
 
 ## 8. 確かめ方

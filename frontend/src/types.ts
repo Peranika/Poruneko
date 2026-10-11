@@ -97,6 +97,8 @@ export interface ListQuery {
   /** Page count filter (no limit if unset) */
   minPages?: number
   maxPages?: number
+  /** The user asked for the list again (the refresh button): plugins read it afresh, not from what they keep */
+  refresh?: boolean
 }
 
 export interface ListResult {

@@ -75,6 +75,19 @@ type HTTPError struct {
 
 func (e *HTTPError) Error() string { return e.Message }
 
+// refreshing: the list being made was asked for again by the user (ListQuery.Refresh)
+var refreshing bool
+
+// CachedList is a page of a list kept like Cached, but read afresh when the user asked for the list again (its
+// refresh button). For the lists themselves, not for what they are made with that changes rarely (a list of all
+// creators, a user's profile)
+func CachedList[T any](key string, maxAge time.Duration, fetch func() (T, error)) (T, error) {
+	if refreshing {
+		maxAge = 0
+	}
+	return Cached(key, maxAge, fetch)
+}
+
 // Cached is a value kept for all instances of the plugin under key (with StoreSet), made again with fetch when it is
 // older than maxAge or not kept. A failed fetch keeps nothing
 func Cached[T any](key string, maxAge time.Duration, fetch func() (T, error)) (T, error) {

@@ -73,6 +73,11 @@ export function storePage(key: string, page: number, r: ListResult) {
   while (cache.size > MAX_PAGES) cache.delete(cache.keys().next().value!)
 }
 
+/** Forgets the pages kept of a list (it is read again: the refresh button) */
+export function dropPages(key: string) {
+  for (const k of [...cache.keys()]) if (k.startsWith(`${key}#`)) cache.delete(k)
+}
+
 async function loadPage(src: ListSource, page: number): Promise<ListResult> {
   const own = src.pages.get(page)
   if (own) return own

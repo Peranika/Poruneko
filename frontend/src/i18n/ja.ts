@@ -321,7 +321,9 @@ export const ja = {
     fromClipboard: 'クリップボードから',
     fromClipboardTitle: 'クリップボードにある URL などを入れて表示します',
     viewHint: '上の欄に入力するか、クリップボードから貼ってください',
-    empty: '該当する作品がありません'
+    empty: '該当する作品がありません',
+    refresh: '更新',
+    refreshTitle: 'サイトから読み直して、最初のページから表示します'
   },
 
   history: {
