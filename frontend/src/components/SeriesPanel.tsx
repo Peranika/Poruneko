@@ -8,12 +8,13 @@ import { useApp } from '../state'
 import { useCardKeyNav } from '../useCardKeyNav'
 import { useScrollMemory } from '../useScrollMemory'
 import { usePaneScroll } from '../usePaneScroll'
-import type { Bookmark, Series } from '../types'
+import type { Bookmark, ReadState, Series } from '../types'
 import { BookmarkCard } from './BookmarkCard'
 import { Icon } from './Icon'
 import { SeriesTagPopover } from './TagEditor'
 import { ViewTop } from './ViewTop'
-import { isRead, useReadStates } from '../reads'
+import { useReadStates } from '../reads'
+import { openNextAt } from '../workSequence'
 
 // Series view of the Bookmarks screen (the list on the left and the works of the selected series)
 
@@ -74,30 +75,58 @@ export function SeriesList({
 }
 
 /**
- * Reading a series on, through as one: from its first work not read to its end, where that was left (all read: the
- * first from its start). compact: an icon on a card, else a button with its name
+ * Where a series is read on from: the work of it last shown in the viewer (opened from the series or by itself), at
+ * the page it was left at. None if no work of it was opened
+ */
+function seriesResume(members: Bookmark[], reads: Map<string, ReadState>): { b: Bookmark; page: number } | undefined {
+  let last: { b: Bookmark; page: number; at: number } | undefined
+  for (const b of members) {
+    const r = reads.get(b.key)
+    // states kept before openedAt: when they changed, if opened (marked read by hand alone has no pages)
+    const at = r?.openedAt ?? (r && r.pages > 0 ? r.updatedAt : 0)
+    if (r && at > (last?.at ?? 0)) last = { b, page: r.page, at }
+  }
+  return last
+}
+
+/**
+ * Reading a series through as one: on from the page last shown (seriesResume), or from its first work's start.
+ * compact: one icon on a card (on from where it was left, else from the start), else buttons with their names
  */
 export function ReadSeriesButton({ series, compact }: { series: Series; compact?: boolean }) {
   const { bookmarks, nav } = useApp()
   const reads = useReadStates()
   const members = seriesMembers(series, bookmarks)
-  const next = members.find((b) => !isRead(reads, b.key))
-  const b = next ?? members[0]
-  if (!b) return null
-  const page = (reads.get(b.key)?.page ?? 0) + 1
-  const title = next ? t('series.readOnTitle', { title: bookmarkTitle(b), page }) : t('series.readAgainTitle')
-  const open = (e: React.MouseEvent) => {
+  const first = members[0]
+  if (!first) return null
+  const resume = seriesResume(members, reads)
+  const open = (e: React.MouseEvent, b: Bookmark, page: number) => {
     e.stopPropagation()
+    openNextAt(page)
     nav.go({ name: 'gallery', key: b.key, summary: b.summary, from: { kind: 'series', id: series.id, continuous: true } })
   }
-  return compact ? (
-    <button className="series-read" title={title} onClick={open}>
-      <Icon name="play" size={15} />
-    </button>
-  ) : (
-    <button className="btn small primary" title={title} onClick={open}>
-      <Icon name="play" size={14} /> {next ? t('series.readOn') : t('series.readAgain')}
-    </button>
+  const onTitle = resume && t('series.readOnTitle', { title: bookmarkTitle(resume.b), page: resume.page + 1 })
+  if (compact)
+    return (
+      <button
+        className="series-read"
+        title={onTitle ?? t('series.readFromStartTitle')}
+        onClick={(e) => (resume ? open(e, resume.b, resume.page) : open(e, first, 0))}
+      >
+        <Icon name="play" size={15} />
+      </button>
+    )
+  return (
+    <>
+      {resume && (
+        <button className="btn small primary" title={onTitle} onClick={(e) => open(e, resume.b, resume.page)}>
+          <Icon name="play" size={14} /> {t('series.readOn')}
+        </button>
+      )}
+      <button className={`btn small ${resume ? '' : 'primary'}`} title={t('series.readFromStartTitle')} onClick={(e) => open(e, first, 0)}>
+        <Icon name="toFirst" size={14} /> {t('series.readFromStart')}
+      </button>
+    </>
   )
 }
 

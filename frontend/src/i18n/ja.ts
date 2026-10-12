@@ -178,8 +178,8 @@ export const ja = {
     open: 'シリーズ「{name}」を開く',
     readOn: '続きから読む',
     readOnTitle: '「{title}」の {page} ページから、シリーズを通して読む',
-    readAgain: '最初から読む',
-    readAgainTitle: 'すべて読み終えています。最初の作品から、シリーズを通して読む',
+    readFromStart: '最初から読む',
+    readFromStartTitle: '最初の作品の 1 ページから、シリーズを通して読む',
     inThisGroup: 'この分類に {n} 作品',
     sorts: {
       title: 'タイトル順',

@@ -175,8 +175,8 @@ export const en: Dict = {
     open: 'Open the series "{name}"',
     readOn: 'Read on',
     readOnTitle: 'Read the series through from page {page} of "{title}"',
-    readAgain: 'Read from the start',
-    readAgainTitle: 'All read. Read the series through from its first work',
+    readFromStart: 'Read from the start',
+    readFromStartTitle: 'Read the series through from the first page of its first work',
     inThisGroup: '{n} works in this group',
     sorts: {
       title: 'title',

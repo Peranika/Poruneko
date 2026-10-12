@@ -44,6 +44,7 @@ func (s *Store) SetReadPage(key string, page, pages int, atEnd bool) model.ReadS
 	return s.updateRead(key, func(r *model.ReadState) {
 		r.Page, r.Pages = page, pages
 		r.Read = r.Read || atEnd
+		r.OpenedAt = time.Now().UnixMilli()
 	})
 }
 

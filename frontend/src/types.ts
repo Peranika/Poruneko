@@ -455,6 +455,8 @@ export interface ReadState {
   /** Read to its last page, or marked read by the user */
   read?: boolean
   updatedAt: number
+  /** When it was last shown in the viewer (absent in states kept by older versions) */
+  openedAt?: number
 }
 
 /** A folder of the user's own archives, shown as a tab of its own */

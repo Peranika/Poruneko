@@ -7,7 +7,7 @@ import { bookmarkTitle, displayTitle } from '../labels'
 import { useApp } from '../state'
 import { loadPagePos, loadString, loadWorkMode, savePagePos, saveString, saveWorkMode } from '../storage'
 import type { GalleryDetail, GallerySummary, ViewerSettings } from '../types'
-import { historyOrigin, neighborWork, type WorkSource } from '../workSequence'
+import { historyOrigin, neighborWork, nextStartPage, openNextAt, type WorkSource } from '../workSequence'
 import { GalleryInfo } from './GalleryInfo'
 import { BookmarkButton } from './GalleryItem'
 import { Icon } from './Icon'
@@ -28,8 +28,6 @@ let carryImmersive = false
 let carrying = false
 // whether that was by a key, a gesture or the slideshow (then the bars start hidden: nothing points at them)
 let carryingQuietly = false
-// whether the next work opens at its last page (going back while reading a series through)
-let carryAtEnd = false
 
 interface Props {
   galleryKey: string
@@ -85,12 +83,13 @@ export function GalleryView({ galleryKey, summary, from, onImmersive }: Props) {
   const immRef = useRef(immersive)
   const arrivedByBookmarkNav = useRef(carrying)
   const arrivedQuietly = useRef(carryingQuietly)
-  const arrivedAtEnd = useRef(carryAtEnd)
+  // the page it was opened at, if not where it was left (openNextAt)
+  const arrivedAt = useRef(nextStartPage())
   useEffect(() => {
     carryImmersive = false
     carrying = false
     carryingQuietly = false
-    carryAtEnd = false
+    openNextAt(undefined)
     // the title bar shown over the viewer goes too
     if (arrivedQuietly.current) hideRevealed()
   }, [])
@@ -150,13 +149,13 @@ export function GalleryView({ galleryKey, summary, from, onImmersive }: Props) {
     [src, bookmarks, series, galleryKey]
   )
   // byButton: clicked on the screen (the bars are shown as usual); otherwise a key, a gesture or the slideshow.
-  // atEnd: open it at its last page
+  // The work opens at its first page, read before or not (atEnd: at its last page)
   const openWork = useCallback(
     (next: GallerySummary, byButton = false, atEnd = false) => {
       carryImmersive = immRef.current
       carrying = true
       carryingQuietly = !byButton
-      carryAtEnd = atEnd
+      openNextAt(atEnd ? 'end' : 0)
       nav.replace({ name: 'gallery', key: next.key, summary: next, from: src })
     },
     [src, nav]
@@ -258,14 +257,12 @@ export function GalleryView({ galleryKey, summary, from, onImmersive }: Props) {
             immersive={immersive}
             onToggleImmersive={toggleImmersive}
             onClose={nav.back}
-            // shuffle play starts every work from its first page; otherwise from where it was left
             initialPage={
-              // back from the next work of a series read through: its end; shuffle play: its start; else where it was left
-              arrivedAtEnd.current
+              // the page it was opened at (the next or previous work: its start, or going back while reading a series
+              // through: its end); shuffle play: its start; else where it was left
+              arrivedAt.current === 'end'
                 ? detail.pages.length - 1
-                : from?.kind === 'playlist'
-                  ? 0
-                  : resumePage(galleryKey, () => loadPagePos(galleryKey))
+                : (arrivedAt.current ?? (from?.kind === 'playlist' ? 0 : resumePage(galleryKey, () => loadPagePos(galleryKey))))
             }
             onPageChange={onPageChange}
             extra={

@@ -50,6 +50,20 @@ export function historyOrigin(src: WorkSource | undefined): string {
   return src.origin === 'history' ? '' : (src.origin ?? '')
 }
 
+// ---------------------------------------------------------------- The page a work opens at
+
+// the page the work opened next starts at ('end': its last page; undefined: where it was left). Taken by the gallery
+// page that opens, which forgets it
+let startPage: number | 'end' | undefined
+
+/** Opens the work opened next at page (call just before opening it) */
+export function openNextAt(page: number | 'end' | undefined) {
+  startPage = page
+}
+
+/** The page the work being opened starts at (see openNextAt) */
+export const nextStartPage = (): number | 'end' | undefined => startPage
+
 // ---------------------------------------------------------------- List result cache
 
 const TTL = 5 * 60_000

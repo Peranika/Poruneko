@@ -613,6 +613,9 @@ type ReadState struct {
 	// Read: read to its last page, or marked read by the user
 	Read      bool  `json:"read,omitempty"`
 	UpdatedAt int64 `json:"updatedAt"`
+	// OpenedAt is when it was last shown in the viewer (marking it read by hand leaves it); a series is read on
+	// from the work of it last shown
+	OpenedAt int64 `json:"openedAt,omitempty"`
 }
 
 // ---------------------------------------------------------------- Favorites
