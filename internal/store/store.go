@@ -356,6 +356,15 @@ func normalizeSettings(v *model.Settings, libraryDir string) {
 	if !slices.Contains([]string{"top", "bottom", "left", "right"}, v.Viewer.SlideEdge) {
 		v.Viewer.SlideEdge = ""
 	}
+	if !slices.Contains([]string{"off", "tl", "tr", "bl", "br"}, v.Viewer.VideoClock) {
+		v.Viewer.VideoClock = "bl"
+	}
+	if v.Viewer.VideoClockFormat != "mmss" {
+		v.Viewer.VideoClockFormat = ""
+	}
+	if !slices.Contains([]string{"top", "bottom", "left", "right"}, v.Viewer.VideoEdge) {
+		v.Viewer.VideoEdge = ""
+	}
 	if !slices.Contains([]string{"weak", "strong"}, v.Viewer.Moire) {
 		v.Viewer.Moire = ""
 	}

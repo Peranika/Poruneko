@@ -1035,6 +1035,11 @@ export namespace model {
 	    slideEdge: string;
 	    slideEdgeReverse: boolean;
 	    slideEdgeShrink: boolean;
+	    videoClock: string;
+	    videoClockFormat: string;
+	    videoEdge: string;
+	    videoEdgeReverse: boolean;
+	    videoEdgeShrink: boolean;
 	    slideTimeLeft?: boolean;
 	    barLocked: boolean;
 	    moire: string;
@@ -1060,6 +1065,11 @@ export namespace model {
 	        this.slideEdge = source["slideEdge"];
 	        this.slideEdgeReverse = source["slideEdgeReverse"];
 	        this.slideEdgeShrink = source["slideEdgeShrink"];
+	        this.videoClock = source["videoClock"];
+	        this.videoClockFormat = source["videoClockFormat"];
+	        this.videoEdge = source["videoEdge"];
+	        this.videoEdgeReverse = source["videoEdgeReverse"];
+	        this.videoEdgeShrink = source["videoEdgeShrink"];
 	        this.slideTimeLeft = source["slideTimeLeft"];
 	        this.barLocked = source["barLocked"];
 	        this.moire = source["moire"];

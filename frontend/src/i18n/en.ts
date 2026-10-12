@@ -790,6 +790,10 @@ export const en: Dict = {
     slideAuto:
       'Adjust the time to each page (beta): busy pages (many lines and text) longer and sparse ones shorter (the set seconds are for a typical view; a page shown alone in spread mode gets about half)',
     timeLeft: 'Time left (click the chosen place again to turn it off)',
+    videoTimeLeft: "The video's time left (out of the slideshow; choose the chosen place again to turn it off)",
+    videoTimeFormat: 'How the clock is written',
+    videoTimeSecs: 'Seconds',
+    videoTimeMmss: 'Min:sec',
     timeLeftClockLabel: 'Clock',
     timeLeftEdgeLabel: 'Progress bar',
     timeLeftOff: 'Off',

@@ -791,6 +791,10 @@ export const ja = {
     slideAuto:
       'ページに合わせて秒数を自動で調節（β版）：絵や文字の多いページは長く、少ないページは短く表示します（指定した秒数は標準的なページ 1 回分の秒数で、見開きで 1 枚だけ表示する時はその半分）',
     timeLeft: '残り時間の表示（選んだ所を押し直すとオフ）',
+    videoTimeLeft: '動画の残り時間の表示（スライドショー中以外。選んだ所を押し直すとオフ）',
+    videoTimeFormat: '時計の表示形式',
+    videoTimeSecs: '秒',
+    videoTimeMmss: '分:秒',
     timeLeftClockLabel: '時計',
     timeLeftEdgeLabel: '進行バー',
     timeLeftOff: 'オフ',

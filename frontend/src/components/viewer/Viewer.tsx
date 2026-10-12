@@ -16,6 +16,7 @@ import { useSize } from './useSize'
 import { useWheelPaging } from './useWheelPaging'
 import { EdgeWorkCard, useEdgeWork, type EdgeWorkSource } from './EdgeWork'
 import { SlideProgress, SlideTimer, type SlideTimerState } from './Slideshow'
+import { VideoTimeLeft } from './VideoControls'
 import { ViewerBar } from './ViewerBar'
 import { pageFactor, viewFactor } from './pageComplexity'
 import { pageFiltersOf, preparePage } from './pageFilters'
@@ -734,6 +735,8 @@ export function Viewer(props: Props) {
             timer={slideTimer}
           />
         )}
+        {/* out of the slideshow, the time left of the video shown (the slideshow's own shows it while it runs) */}
+        {!slideshow && activeVideo && <VideoTimeLeft video={activeVideo} settings={settings} showClock={!barShown} />}
         <div
           ref={stageRef}
           className={`stage mode-${mode} fit-${fit} ${picking ? 'range-mode' : ''}`}

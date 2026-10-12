@@ -79,7 +79,7 @@ export function ViewerBar(props: Props) {
       </div>
       {props.video ? (
         // a video's position and sound in place of the page slider (pages still turn by keys and clicks beside it)
-        <VideoControls video={props.video} />
+        <VideoControls video={props.video} settings={settings} onSettings={onSettings} />
       ) : (
         <>
           {!rtl && toFirst}

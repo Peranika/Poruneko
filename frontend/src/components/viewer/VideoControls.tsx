@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { t } from '../../i18n'
+import type { ViewerSettings } from '../../types'
 import { Icon } from '../Icon'
 import type { MediaLike } from './animation'
+import { TimeLeftPicker, type TimeLeftPlaces } from './Slideshow'
 
 /** Seconds as m:ss (h:mm:ss for an hour or more) */
 function clock(sec: number): string {
@@ -18,7 +20,15 @@ function clock(sec: number): string {
  * (the slider seeks), and sound. The video itself has no controls of its own, as the toolbar would cover them. An
  * animation's player works the same, without sound
  */
-export function VideoControls({ video }: { video: MediaLike }) {
+export function VideoControls({
+  video,
+  settings,
+  onSettings
+}: {
+  video: MediaLike
+  settings: ViewerSettings
+  onSettings(p: Partial<ViewerSettings>): void
+}) {
   const [, setTick] = useState(0)
   // seeking by the slider: the position follows the pointer until it is let go
   const [dragging, setDragging] = useState<number | null>(null)
@@ -38,9 +48,40 @@ export function VideoControls({ video }: { video: MediaLike }) {
       <button className="icon-btn" onClick={toggle} title={video.paused ? t('viewer.videoPlay') : t('viewer.videoPause')}>
         <Icon name={video.paused ? 'play' : 'pause'} />
       </button>
-      <span className="video-time">
-        {clock(at)} / {clock(duration)}
-      </span>
+      {/* where it is, with where its time left is shown on hover */}
+      <div className="bar-pop-ctl">
+        <span className="video-time" tabIndex={0}>
+          {clock(at)} / {clock(duration)}
+        </span>
+        <div className="bar-pop video-pop">
+          <TimeLeftPicker
+            label={t('viewer.videoTimeLeft')}
+            places={videoPlaces(settings)}
+            onChange={(p) =>
+              onSettings({
+                ...(p.clock !== undefined && { videoClock: p.clock || 'off' }),
+                ...(p.edge !== undefined && { videoEdge: p.edge }),
+                ...(p.reverse !== undefined && { videoEdgeReverse: p.reverse }),
+                ...(p.shrink !== undefined && { videoEdgeShrink: p.shrink })
+              })
+            }
+          />
+          <div className="pop-group">
+            <span className="pop-label">{t('viewer.videoTimeFormat')}</span>
+            <div className="seg full">
+              {(['', 'mmss'] as const).map((f) => (
+                <button
+                  key={f}
+                  className={(settings.videoClockFormat || '') === f ? 'active' : ''}
+                  onClick={() => onSettings({ videoClockFormat: f })}
+                >
+                  {f ? t('viewer.videoTimeMmss') : t('viewer.videoTimeSecs')}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
       <input
         className="slider"
         type="range"
@@ -81,5 +122,74 @@ export function VideoControls({ video }: { video: MediaLike }) {
         </>
       )}
     </div>
+  )
+}
+
+/** The video's places for its time left in the settings */
+const videoPlaces = (s: ViewerSettings): TimeLeftPlaces => ({
+  clock: s.videoClock === 'off' ? '' : s.videoClock || 'bl',
+  edge: s.videoEdge || '',
+  reverse: !!s.videoEdgeReverse,
+  shrink: !!s.videoEdgeShrink
+})
+
+/**
+ * The time left of the video shown, out of the slideshow, where the settings say: in a corner while the toolbar is
+ * hidden (showClock), with a ring of how far it has played, and as a bar along an edge. It follows the video as it
+ * plays, pauses and is sought
+ */
+export function VideoTimeLeft({ video, settings, showClock }: { video: MediaLike; settings: ViewerSettings; showClock: boolean }) {
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    let frame = 0
+    const update = () => setTick((n) => n + 1)
+    // while playing: every frame, so the bar moves smoothly
+    const loop = () => {
+      update()
+      frame = video.paused ? 0 : requestAnimationFrame(loop)
+    }
+    const onPlay = () => {
+      if (!frame) frame = requestAnimationFrame(loop)
+    }
+    const events = ['timeupdate', 'durationchange', 'seeked', 'pause', 'loadedmetadata']
+    for (const e of events) video.addEventListener(e, update)
+    video.addEventListener('play', onPlay)
+    if (!video.paused) onPlay()
+    return () => {
+      cancelAnimationFrame(frame)
+      for (const e of events) video.removeEventListener(e, update)
+      video.removeEventListener('play', onPlay)
+    }
+  }, [video])
+  const duration = Number.isFinite(video.duration) ? video.duration : 0
+  if (!duration) return null
+  const done = Math.min(1, Math.max(0, video.currentTime / duration))
+  const left = Math.max(0, Math.ceil(duration - video.currentTime))
+  const { clock: corner, edge, reverse, shrink } = videoPlaces(settings)
+  const text = settings.videoClockFormat === 'mmss' ? clock(left) : String(left)
+  // up to three letters fit in the ring; longer ones in a pill
+  const round = text.length <= 3
+  return (
+    <>
+      {corner && showClock && (
+        <div className={`slide-float at-${corner} ${round ? '' : 'pill'}`}>
+          <span className={`slide-secs-num ${text.length >= 3 ? 'long' : ''}`}>{text}</span>
+          {round && (
+            <svg className="slide-ring" viewBox="0 0 32 32">
+              <circle className="track" cx="16" cy="16" r="14.5" pathLength={100} />
+              <circle className="fill still" cx="16" cy="16" r="14.5" pathLength={100} style={{ strokeDashoffset: 100 * (1 - done) }} />
+            </svg>
+          )}
+        </div>
+      )}
+      {edge && (
+        <div className={`slide-edge at-${edge} ${reverse ? 'reverse' : ''}`}>
+          <i
+            className="still"
+            style={{ transform: `${edge === 'left' || edge === 'right' ? 'scaleY' : 'scaleX'}(${shrink ? 1 - done : done})` }}
+          />
+        </div>
+      )}
+    </>
   )
 }

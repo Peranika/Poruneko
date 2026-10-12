@@ -496,6 +496,16 @@ type ViewerSettings struct {
 	SlideEdgeReverse bool `json:"slideEdgeReverse"`
 	// SlideEdgeShrink starts the progress bar full and shrinks it (what is left is the time left)
 	SlideEdgeShrink bool `json:"slideEdgeShrink"`
+	// VideoClock is the corner where the time left of the video shown is shown while the toolbar is hidden, out of
+	// the slideshow (off | tl | tr | bl | br; "" is the default, bl)
+	VideoClock string `json:"videoClock"`
+	// VideoClockFormat is how that time is written ("" seconds | mmss: minutes and seconds)
+	VideoClockFormat string `json:"videoClockFormat"`
+	// VideoEdge, VideoEdgeReverse and VideoEdgeShrink are a bar along an edge showing how far the video shown has
+	// played, as the slideshow's (SlideEdge...)
+	VideoEdge        string `json:"videoEdge"`
+	VideoEdgeReverse bool   `json:"videoEdgeReverse"`
+	VideoEdgeShrink  bool   `json:"videoEdgeShrink"`
 	// SlideTimeLeft is the older on / off setting for the clock (bottom left); read once and moved to SlideClock
 	SlideTimeLeft bool `json:"slideTimeLeft,omitempty"`
 	// BarLocked keeps the bottom toolbar shown, with the pages above it (otherwise it hides over the pages)

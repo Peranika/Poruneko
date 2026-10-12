@@ -435,6 +435,14 @@ export interface ViewerSettings {
   slideEdgeReverse: boolean
   /** Start the progress bar full and shrink it (what is left is the time left) */
   slideEdgeShrink: boolean
+  /** Corner where the time left of the video shown is shown while the toolbar is hidden, out of the slideshow */
+  videoClock: 'off' | SlideCorner
+  /** How that time is written: seconds, or minutes and seconds */
+  videoClockFormat: '' | 'mmss'
+  /** A bar along an edge showing how far the video shown has played ("" off), as slideEdge... */
+  videoEdge: '' | SlideEdge
+  videoEdgeReverse: boolean
+  videoEdgeShrink: boolean
   /** Keep the bottom toolbar shown, with the pages above it */
   barLocked: boolean
   /** How strongly pages shown smaller than their size are smoothed against moire ("" off) */

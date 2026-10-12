@@ -130,7 +130,7 @@ export function SlideshowControl({
           {t('viewer.slideNextWorkShort')}
           <span className="switch" />
         </button>
-        <TimeLeftPicker settings={settings} onSettings={onSettings} />
+        <TimeLeftPickerOfSlideshow settings={settings} onSettings={onSettings} />
       </div>
     </div>
   )
@@ -165,23 +165,61 @@ export function SlideTimer({ timer }: { timer: SlideTimerState }) {
 const CORNERS: SlideCorner[] = ['tl', 'tr', 'bl', 'br']
 const EDGES: SlideEdge[] = ['top', 'bottom', 'left', 'right']
 
+/** Where a time left is shown: a corner for the clock and an edge for the progress bar ("" off) */
+export interface TimeLeftPlaces {
+  clock: '' | SlideCorner
+  edge: '' | SlideEdge
+  reverse: boolean
+  shrink: boolean
+}
+
+/** The slideshow's places in the settings */
+const slidePlaces = (s: ViewerSettings): TimeLeftPlaces => ({
+  clock: s.slideClock || '',
+  edge: s.slideEdge || '',
+  reverse: !!s.slideEdgeReverse,
+  shrink: !!s.slideEdgeShrink
+})
+
+function TimeLeftPickerOfSlideshow({ settings, onSettings }: { settings: ViewerSettings; onSettings(p: Partial<ViewerSettings>): void }) {
+  return (
+    <TimeLeftPicker
+      label={t('viewer.timeLeft')}
+      places={slidePlaces(settings)}
+      onChange={(p) =>
+        onSettings({
+          ...(p.clock !== undefined && { slideClock: p.clock }),
+          ...(p.edge !== undefined && { slideEdge: p.edge }),
+          ...(p.reverse !== undefined && { slideEdgeReverse: p.reverse }),
+          ...(p.shrink !== undefined && { slideEdgeShrink: p.shrink })
+        })
+      }
+    />
+  )
+}
+
 /**
- * Where the time left is shown, on two small pictures of the viewer: a corner for the clock and an edge for the
+ * Where a time left is shown, on two small pictures of the viewer: a corner for the clock and an edge for the
  * progress bar (which can also fill from the other end). Choosing the chosen place again, or "off", turns it off
  */
-function TimeLeftPicker({ settings, onSettings }: { settings: ViewerSettings; onSettings(p: Partial<ViewerSettings>): void }) {
-  const clock = settings.slideClock || ''
-  const edge = settings.slideEdge || ''
-  const reverse = !!settings.slideEdgeReverse
-  const shrink = !!settings.slideEdgeShrink
+export function TimeLeftPicker({
+  label,
+  places,
+  onChange
+}: {
+  label: string
+  places: TimeLeftPlaces
+  onChange(p: Partial<TimeLeftPlaces>): void
+}) {
+  const { clock, edge, reverse, shrink } = places
   return (
     <div className="time-left-picker">
-      <span className="pop-label">{t('viewer.timeLeft')}</span>
+      <span className="pop-label">{label}</span>
       <div className="time-left-screens">
         <div className="time-left-col">
           <span className="time-left-head">
             {t('viewer.timeLeftClockLabel')}
-            <button className={`tl-off ${clock ? '' : 'on'}`} onClick={() => onSettings({ slideClock: '' })}>
+            <button className={`tl-off ${clock ? '' : 'on'}`} onClick={() => onChange({ clock: '' })}>
               {t('viewer.timeLeftOff')}
             </button>
           </span>
@@ -190,7 +228,7 @@ function TimeLeftPicker({ settings, onSettings }: { settings: ViewerSettings; on
               <button
                 key={c}
                 className={`tl-corner at-${c} ${clock === c ? 'on' : ''}`}
-                onClick={() => onSettings({ slideClock: clock === c ? '' : c })}
+                onClick={() => onChange({ clock: clock === c ? '' : c })}
                 title={t(`viewer.timeLeftClock.${c}`)}
               />
             ))}
@@ -199,7 +237,7 @@ function TimeLeftPicker({ settings, onSettings }: { settings: ViewerSettings; on
         <div className="time-left-col">
           <span className="time-left-head">
             {t('viewer.timeLeftEdgeLabel')}
-            <button className={`tl-off ${edge ? '' : 'on'}`} onClick={() => onSettings({ slideEdge: '' })}>
+            <button className={`tl-off ${edge ? '' : 'on'}`} onClick={() => onChange({ edge: '' })}>
               {t('viewer.timeLeftOff')}
             </button>
           </span>
@@ -208,7 +246,7 @@ function TimeLeftPicker({ settings, onSettings }: { settings: ViewerSettings; on
               <button
                 key={e}
                 className={`tl-edge at-${e} ${edge === e ? 'on' : ''}`}
-                onClick={() => onSettings({ slideEdge: edge === e ? '' : e })}
+                onClick={() => onChange({ edge: edge === e ? '' : e })}
                 title={t(`viewer.timeLeftEdge.${e}`)}
               />
             ))}
@@ -216,7 +254,7 @@ function TimeLeftPicker({ settings, onSettings }: { settings: ViewerSettings; on
           <span className="tl-options">
             <button
               className={`tl-reverse ${reverse ? 'on' : ''}`}
-              onClick={() => onSettings({ slideEdgeReverse: !reverse })}
+              onClick={() => onChange({ reverse: !reverse })}
               title={t('viewer.timeLeftReverseTitle')}
             >
               <Icon name="swap" size={12} />
@@ -224,7 +262,7 @@ function TimeLeftPicker({ settings, onSettings }: { settings: ViewerSettings; on
             </button>
             <button
               className={`tl-reverse ${shrink ? 'on' : ''}`}
-              onClick={() => onSettings({ slideEdgeShrink: !shrink })}
+              onClick={() => onChange({ shrink: !shrink })}
               title={t('viewer.timeLeftShrinkTitle')}
             >
               {t('viewer.timeLeftShrink')}
