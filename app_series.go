@@ -91,7 +91,59 @@ func (a *App) updateSeries(id string, fn func(s *model.Series)) (model.Series, e
 		affected = append(affected, x.Keys...)
 	}
 	a.seriesChanged(affected)
+	a.shareSeriesCreator(before.Keys, touched[0].Keys)
 	return touched[0], nil
+}
+
+// shareSeriesCreator gives the works newly added to a series the creator its other works all share (none when they
+// differ, or one of them has none yet). A work whose creator was set by hand keeps it
+func (a *App) shareSeriesCreator(before, after []string) {
+	var added, others []model.Bookmark
+	for _, k := range after {
+		b, ok := a.st.Bookmark(k)
+		if !ok {
+			continue
+		}
+		if slices.Contains(before, k) {
+			others = append(others, b)
+		} else {
+			added = append(added, b)
+		}
+	}
+	if len(added) == 0 || len(others) == 0 {
+		return
+	}
+	c := others[0].Creator
+	if c.Circle == "" && len(c.Artists) == 0 {
+		return
+	}
+	for _, b := range others {
+		if b.Creator.Status == model.CreatorPending || !sameCreator(b.Creator, c) {
+			return
+		}
+	}
+	for _, b := range added {
+		own := b.Creator
+		if sameCreator(own, c) || (own.Status == model.CreatorManual && (own.Circle != "" || len(own.Artists) > 0)) {
+			continue
+		}
+		if _, err := a.SetCreator(b.Key, c.Circle, slices.Clone(c.Artists), nil); err != nil {
+			log.Printf("[series] %s: creator: %v", b.Key, err)
+		}
+	}
+}
+
+// sameCreator is whether two works have the same circle and artists (in any order)
+func sameCreator(x, y model.CreatorInfo) bool {
+	norm := func(c model.CreatorInfo) []string {
+		out := make([]string, 0, len(c.Artists))
+		for _, s := range c.Artists {
+			out = append(out, strings.TrimSpace(s))
+		}
+		slices.Sort(out)
+		return out
+	}
+	return strings.TrimSpace(x.Circle) == strings.TrimSpace(y.Circle) && slices.Equal(norm(x), norm(y))
 }
 
 // seriesChanged reports a series change to the frontend and, if the file name format uses the
