@@ -102,6 +102,14 @@ export function Favorites(arg1) {
   return window['go']['main']['App']['Favorites'](arg1);
 }
 
+export function FeedCheckAll(arg1) {
+  return window['go']['main']['App']['FeedCheckAll'](arg1);
+}
+
+export function FeedStatuses() {
+  return window['go']['main']['App']['FeedStatuses']();
+}
+
 export function FileNamePlaceholders() {
   return window['go']['main']['App']['FileNamePlaceholders']();
 }

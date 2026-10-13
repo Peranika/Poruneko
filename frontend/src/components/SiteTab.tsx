@@ -8,6 +8,7 @@ import type { SiteInfo, StatusLine } from '../types'
 import { inOrder, useDragReorder } from '../useDragReorder'
 import { Icon } from './Icon'
 import { ImageIcon } from './TabIcon'
+import { useFeedStatus } from '../feed'
 
 /** A screen of the site: its list, bookmarks, Favorites, or one of the plugin's own ("view.<id>") */
 type View = string
@@ -87,6 +88,9 @@ export function SiteTab({
     (b) => ['downloading', 'queued'].includes(b.download.status) && siteOfBookmark(b) === site.id
   ).length
   const count = [...bookmarks.values()].filter((b) => !b.key.startsWith('file:') && siteOfBookmark(b) === site.id).length
+  // works new in the site's Favorites feed (none while it is shown: opening it sees them)
+  const feed = useFeedStatus(site.id)
+  const feedNew = site.feed && feed ? feed.new : 0
 
   // the popup about the site, while the pointer is over the site's own button or the popup (a short delay lets it
   // move between them)
@@ -137,6 +141,11 @@ export function SiteTab({
           </span>
           <span>{site.name}</span>
           {!expanded && downloading > 0 && <em className="badge">{downloading}</em>}
+          {!expanded && downloading === 0 && feedNew > 0 && (
+            <em className="badge feed-new" title={`${t('app.favoritesNew')} ${feedNew}`}>
+              {feedNew}
+            </em>
+          )}
         </button>
         {pop && (
           <div className="site-pop">
@@ -166,6 +175,12 @@ export function SiteTab({
                   <span className="num">{downloading}</span>
                 </>
               )}
+              {feedNew > 0 && (
+                <>
+                  <span>{t('app.favoritesNew')}</span>
+                  <span className="num">{feedNew}</span>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -185,6 +200,7 @@ export function SiteTab({
               <Icon name={icon[v]} size={16} />
               {!grid && <span>{label[v]}</span>}
               {v === 'bookmarks' && downloading > 0 && <em className="badge">{downloading}</em>}
+              {v === 'favorites' && current !== 'favorites' && feedNew > 0 && <em className="badge feed-new">{feedNew}</em>}
             </button>
           ))}
           {grid && current && <span className="site-screen-name">{label[current]}</span>}

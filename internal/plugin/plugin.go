@@ -89,6 +89,8 @@ type Info struct {
 		Label  model.Text `json:"label,omitempty"`
 		Icon   string     `json:"icon,omitempty"`
 		Scoped bool       `json:"scoped,omitempty"`
+		// FeedPerMinute is how many creators the app asks "feed" about in a minute at most (0: the app's default)
+		FeedPerMinute int `json:"feedPerMinute,omitempty"`
 	} `json:"favorites"`
 	// LoadMore is when the site's lists load their next page while scrolling: "near" (the default), "bottom" (when
 	// scrolling on at the bottom) or "button"; the later ones call the site less (for a site with rate limits). The
@@ -196,6 +198,17 @@ type Plugin struct {
 	// paced holds when the next request to each paced host may start (Info.Pace)
 	paceMu sync.Mutex
 	paced  map[string]time.Time
+
+	// limitedAt is when a site last answered one of its requests with 429 (too many requests; Unix ms)
+	limitedAt atomic.Int64
+}
+
+// LimitedAt is when a site last answered one of the plugin's requests with 429 (zero if never)
+func (p *Plugin) LimitedAt() time.Time {
+	if ms := p.limitedAt.Load(); ms > 0 {
+		return time.UnixMilli(ms)
+	}
+	return time.Time{}
 }
 
 // storeTTL / storeMax limit what a plugin keeps with store_set
@@ -554,6 +567,9 @@ func (p *Plugin) fetch(ctx context.Context, req *HTTPRequest, res *HTTPResponse)
 		if errors.As(err, &he) {
 			// the start of the error response and its headers, for plugins that read the site's message or limits
 			res.Status, res.Body, res.Headers = he.Status, he.Body, firstValues(he.Header)
+			if he.Status == 429 {
+				p.limitedAt.Store(time.Now().UnixMilli())
+			}
 		}
 		res.Error = err.Error()
 		return

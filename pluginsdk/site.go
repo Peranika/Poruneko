@@ -27,6 +27,19 @@ type (
 	FavoritesLister interface {
 		Favorites(q FavoritesQuery) (*ListResult, error)
 	}
+	// FeedReader gives one creator's works newer than what was seen, for Favorites kept as a feed by the app (it
+	// takes the place of FavoritesLister there; Summaries and FeedFilter go with it)
+	FeedReader interface {
+		Feed(q FeedQuery) (*FeedResult, error)
+	}
+	// SummaryReader gives the info of works by their ids (Items, with the ids it could not read in Failed)
+	SummaryReader interface {
+		Summaries(q SummariesQuery) (*ListResult, error)
+	}
+	// FeedFilterer gives the ids of the works kept by the filters of Favorites (by the site's indexes or the summaries)
+	FeedFilterer interface {
+		FeedFilter(q FeedFilterQuery) ([]string, error)
+	}
 	// FavoriteNamer gives the names Favorites can be narrowed by (with Info.Favorites.Own)
 	FavoriteNamer interface {
 		FavoriteNames() ([]FavoriteName, error)
@@ -72,6 +85,12 @@ func features(s Site) []string {
 	add(ok, "favorites")
 	_, ok = s.(FavoriteNamer)
 	add(ok, "favoriteNames")
+	_, ok = s.(FeedReader)
+	add(ok, "feed")
+	_, ok = s.(SummaryReader)
+	add(ok, "summaries")
+	_, ok = s.(FeedFilterer)
+	add(ok, "feedFilter")
 	_, ok = s.(WebURLer)
 	add(ok, "webURL")
 	_, ok = s.(URLReader)
@@ -148,6 +167,30 @@ func Handle(s Site, method string, params json.RawMessage) (any, error) {
 				return nil, err
 			}
 			return o.Favorites(q)
+		}
+	case "feed":
+		if o, ok := s.(FeedReader); ok {
+			var q FeedQuery
+			if err := read(&q); err != nil {
+				return nil, err
+			}
+			return o.Feed(q)
+		}
+	case "summaries":
+		if o, ok := s.(SummaryReader); ok {
+			var q SummariesQuery
+			if err := read(&q); err != nil {
+				return nil, err
+			}
+			return o.Summaries(q)
+		}
+	case "feedFilter":
+		if o, ok := s.(FeedFilterer); ok {
+			var q FeedFilterQuery
+			if err := read(&q); err != nil {
+				return nil, err
+			}
+			return o.FeedFilter(q)
 		}
 	case "favoriteNames":
 		if o, ok := s.(FavoriteNamer); ok {

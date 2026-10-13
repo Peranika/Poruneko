@@ -28,6 +28,7 @@ export const ja = {
 
   app: {
     downloadingNow: 'ダウンロード中',
+    favoritesNew: 'お気に入りの新着',
     back: '戻る (Alt+←)',
     backShort: '戻る',
     forward: '進む (Alt+→)',
@@ -282,7 +283,14 @@ export const ja = {
     searchInBrowse: 'サイトでこのアーティストを検索',
     openInBrowse: 'サイトで開く',
     emptyNoBookmarks: 'ブックマークするとアーティストの作品がここに並びます',
-    empty: '該当する作品がありません'
+    empty: '該当する作品がありません',
+    feedImporting: '作者の作品を取り込み中（{done} / {total} 人）。済んだ作者の分から表示します',
+    feedPaused: 'サイトから読み込みを減らすよう言われたため、{time} まで確認を止めています',
+    feedCheckAll: '全員を確認',
+    feedCheckAllTitle: '確認の時期が来ていない作者も含めて、全員の新着を今すぐ確認します（サイトに合わせた速さで進みます）',
+    feedChecking: '確認中 {done} / {total} 人',
+    feedShowNew: '新着 {n} 件を表示',
+    feedShowNewTitle: 'この画面を開いてから見つかった作品を加えて、一覧を読み直します'
   },
 
   read: {
@@ -595,6 +603,21 @@ export const ja = {
     siteScreensOpenHint: 'オフにすると、使っているサイトの画面だけを表示します',
     loadMore: '次のページを読み込むタイミング',
     loadMoreHint: '遅いほど、サイトへの読み込みが減ります（回数制限のあるサイト向け）',
+    feedAuto: 'お気に入りの新着を自動で確認',
+    feedAutoHint: 'オフにすると、お気に入りを開いている間だけ確認します',
+    feedPace: 'お気に入りの新着を確認する頻度',
+    feedPaceHint: '「作品の新しさに合わせる」は、最近作品を出した作者ほどこまめに（6時間〜7日ごとに）確認します',
+    feedPaces: {
+      '': '作品の新しさに合わせる（標準）',
+      low: '作品の新しさに合わせる（控えめ）',
+      high: '作品の新しさに合わせる（こまめ）',
+      'every:6h': '6時間ごと',
+      'every:12h': '12時間ごと',
+      'every:24h': '毎日',
+      'every:168h': '毎週'
+    },
+    feedInfoMB: 'お気に入りの作品情報の保存上限',
+    feedInfoMBHint: '超えると、長く表示していない作品の情報から消します（表示したときに読み直します）',
     loadMoreNear: '最後に近づいたら自動で',
     loadMoreBottom: '一番下でさらにスクロールしたとき',
     loadMoreButton: 'ボタンを押したときだけ',

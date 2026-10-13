@@ -28,6 +28,7 @@ export const en: Dict = {
 
   app: {
     downloadingNow: 'Downloading',
+    favoritesNew: 'New in Favorites',
     back: 'Back (Alt+←)',
     backShort: 'Back',
     forward: 'Forward (Alt+→)',
@@ -281,7 +282,14 @@ export const en: Dict = {
     searchInBrowse: 'Search this artist on the site',
     openInBrowse: 'Open on the site',
     emptyNoBookmarks: 'Bookmark works to see more by their artists here',
-    empty: 'No matching works'
+    empty: 'No matching works',
+    feedImporting: "Taking in the creators' works ({done} / {total}). Those done are shown already",
+    feedPaused: 'The site asked for fewer requests, so checks wait until {time}',
+    feedCheckAll: 'Check everyone',
+    feedCheckAllTitle: 'Checks every creator for new works now, even those not due yet (at the pace the site allows)',
+    feedChecking: 'Checking {done} / {total}',
+    feedShowNew: 'Show {n} new',
+    feedShowNewTitle: 'Reads the list again with the works found since this screen was opened'
   },
 
   history: {
@@ -594,6 +602,21 @@ export const en: Dict = {
     siteScreensOpenHint: 'When off, only the screens of the site in use are shown',
     loadMore: 'When to load the next page',
     loadMoreHint: 'Later loading calls the site less (for sites with rate limits)',
+    feedAuto: 'Check Favorites for new works',
+    feedAutoHint: 'When off, they are checked only while Favorites is open',
+    feedPace: 'How often Favorites is checked',
+    feedPaceHint: '"By how recent" checks creators with recent works more often (every 6 hours to every 7 days)',
+    feedPaces: {
+      '': 'By how recent their works are (standard)',
+      low: 'By how recent their works are (less often)',
+      high: 'By how recent their works are (more often)',
+      'every:6h': 'Every 6 hours',
+      'every:12h': 'Every 12 hours',
+      'every:24h': 'Every day',
+      'every:168h': 'Every week'
+    },
+    feedInfoMB: 'Work info kept for Favorites',
+    feedInfoMBHint: 'Past it, the info of works shown longest ago goes (it is read again when they are shown)',
     loadMoreNear: 'Automatically as the end comes near',
     loadMoreBottom: 'When scrolling on at the bottom',
     loadMoreButton: 'Only with the button',

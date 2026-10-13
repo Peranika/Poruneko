@@ -78,6 +78,10 @@ func (a *App) SetSettings(s model.Settings) model.Settings {
 	s.FolderSeriesOff = cur.FolderSeriesOff
 	v := a.st.SetSettings(s)
 	model.SetUILanguage(resolveUILanguage(v.UILanguage))
+	if a.feed != nil {
+		// the feeds' checks turned on, or at another pace
+		a.feed.Wake()
+	}
 	return v
 }
 

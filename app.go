@@ -13,6 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"poruneko/internal/apperr"
+	"poruneko/internal/feed"
 	"poruneko/internal/imgserver"
 	"poruneko/internal/library"
 	"poruneko/internal/meta"
@@ -50,6 +51,9 @@ type App struct {
 	// remote access from browsers on other devices (app_remote.go)
 	remote    *remote.Server
 	remoteAPI *webapi.Server
+
+	// feed keeps the Favorites of sites with a feed (app_feed.go; nil if its database could not be opened)
+	feed *feed.Feed
 }
 
 func NewApp(st *store.Store, lib *library.Library, dl *library.Downloader, img *imgserver.Handler) *App {
@@ -73,6 +77,7 @@ func (a *App) startup(ctx context.Context) {
 	a.scaleOwnerValues()
 	_ = a.remote.Start()
 	a.startTray()
+	a.startFeed()
 	go func() {
 		if n := a.lib.RenameLegacyExt(); n > 0 {
 			log.Printf("[library] renamed %d .zip files to .cbz", n)
@@ -215,10 +220,16 @@ func (a *App) shutdown(context.Context) {
 	a.remote.Stop()
 	a.remoteAPI.Close()
 	a.lib.Close()
+	if a.feed != nil {
+		a.feed.Close()
+	}
 	a.st.Flush()
 }
 
-func (a *App) notifyBookmarks() { a.sh.emit("bookmarks:changed", nil) }
+func (a *App) notifyBookmarks() {
+	a.sh.emit("bookmarks:changed", nil)
+	a.bookmarksChangedForFeed()
+}
 
 // emitProgress reports download progress (including page range cbz builds) to the frontend
 func (a *App) emitProgress(key string, s model.DownloadState) {

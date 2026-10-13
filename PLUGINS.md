@@ -138,6 +138,9 @@ Each is one method; the app uses it when the plugin has it.
 | --- | --- | --- |
 | `Suggester` | `Suggest(term)` | completes the search box (`[{NS, Name, Count}]`) |
 | `FavoritesLister` | `Favorites(q)` | the Favorites screen: works having any of `q.Tags` (`artist:x`, `group:y`), newest first; leave out the keys in `q.Exclude`. With `Info.Favorites.Own`, `q.Tags` is the one name chosen (none for all, or the first with `Scoped`) |
+| `FeedReader` | `Feed(q)` | Favorites kept as a feed by the app (in place of `Favorites`; see below): the works of `q.Tag` newer than `q.Cursor` (all the first time), with the cursor for next time and when the newest came out |
+| `SummaryReader` | `Summaries(q)` | the info of works by `q.IDs` (`Items`, with the ids not read in `Failed`): for works of the feed shown without one |
+| `FeedFilterer` | `FeedFilter(q)` | the ids among `q.Works` kept by the Favorites filters `q.Filters` (by the site's indexes, or the summaries given) |
 | `FavoriteNamer` | `FavoriteNames()` | with `Own`: what Favorites is narrowed by (`[{Tag, Name, NS, Bookmarks, Note, Parents, Parent, Open}]`). Names that are some name's `Parents` (lists), or have `Parent`, are shown apart above; `Open` adds a button opening a view with an input |
 | `WebURLer` | `WebURL(id)` | the work's page on the site ("Open on the site") |
 | `URLReader` | `FromURL(url)` | adds a work from a URL the user copied: the work's id, or `""` |
@@ -145,6 +148,11 @@ Each is one method; the app uses it when the plugin has it.
 | `StatusTeller` | `Status()` | lines of the site's state on its tab, such as the API calls left (`[{Label, Value, Max, Note, Warn}]`) |
 | `ViewHeaderer` | `ViewHeader(view, query)` | the header above a view's works: `{Owner, Title, Subtitle, Text, Image, Actions}` (nil for none) |
 | `ViewActioner` | `ViewAction(view, query, action)` | does a header button (`Actions[].ID`); the message returned is shown after it |
+
+With `FeedReader` the app keeps Favorites itself: it asks each creator for what is new now and then (more often for
+creators with recent works), keeps the works in its own database and shows them from there, so opening Favorites
+fetches nothing but thumbnails. Make `Feed` cheap when nothing is new (a small request that tells whether there is),
+since it is asked over and over; `Order` only has to put the site's own works in order.
 
 ## 6. The screens (BrowseSpec)
 
@@ -328,6 +336,9 @@ func main() {}
 | --- | --- | --- |
 | `Suggester` | `Suggest(term)` | 検索欄の候補（`[{NS, Name, Count}]`） |
 | `FavoritesLister` | `Favorites(q)` | お気に入り画面：`q.Tags`（`artist:x`・`group:y`）のどれかを持つ作品を新しい順に。`q.Exclude` のキーの作品は外す。`Info.Favorites.Own` のときは、`q.Tags` は選ばれた名前 1 つ（なしはすべて。`Scoped` なら先頭） |
+| `FeedReader` | `Feed(q)` | アプリが新着フィードとして持つお気に入り（`Favorites` の代わり。下記）：`q.Tag` の作品のうち `q.Cursor` より新しいもの（初回はすべて）と、次回の cursor、最新作の日時 |
+| `SummaryReader` | `Summaries(q)` | `q.IDs` の作品の情報（`Items`。読めなかった id は `Failed`）：情報のないフィードの作品を表示するとき |
+| `FeedFilterer` | `FeedFilter(q)` | `q.Works` のうち、お気に入りの絞り込み `q.Filters` で残る作品の id（サイトの索引か、渡された情報で判定） |
 | `FavoriteNamer` | `FavoriteNames()` | `Own` のとき、お気に入りの絞り込みに使う名前（`[{Tag, Name, NS, Bookmarks, Note, Parents, Parent, Open}]`）。ほかの名前の `Parents` になっているもの（リスト）や `Parent` のものは上に分けて並び、`Open` は独自の画面を開くボタンを付けます |
 | `WebURLer` | `WebURL(id)` | サイトでの作品のページ（「サイトで開く」） |
 | `URLReader` | `FromURL(url)` | コピーした URL から作品を追加：作品の id（作品でなければ `""`） |
@@ -335,6 +346,11 @@ func main() {}
 | `StatusTeller` | `Status()` | タブに出すサイトの状態（API の残り回数など、`[{Label, Value, Max, Note, Warn}]`） |
 | `ViewHeaderer` | `ViewHeader(view, query)` | 独自の画面の作品の上に出すヘッダー：`{Owner, Title, Subtitle, Text, Image, Actions}`（なしは nil） |
 | `ViewActioner` | `ViewAction(view, query, action)` | ヘッダーのボタン（`Actions[].ID`）を実行。返したメッセージが表示されます |
+
+`FeedReader` があると、お気に入りはアプリが自分で持ちます。作者ごとに時々（最近作品のある作者ほど頻繁に）新着を聞き、
+作品をアプリのデータベースに保存してそこから表示するので、お気に入りを開いても通信はサムネイルだけです。何度も
+呼ばれるので、新着がないときの `Feed` は軽く（新着の有無だけ分かる小さな通信で）済ませてください。`Order` は
+そのサイトの作品の中で順番が付けば十分です。
 
 ## 6. 画面の定義（BrowseSpec）
 

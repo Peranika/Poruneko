@@ -201,3 +201,43 @@ type ViewLink struct {
 	View  string `json:"view"`
 	Query string `json:"query"`
 }
+
+// ---------------------------------------------------------------- The Favorites feed
+
+// FeedQuery asks for one creator's works newer than what was seen (Favorites kept as a feed by the app): Tag is
+// "artist:x" or "group:y" as in FavoritesQuery, Cursor what the last answer gave ("" the first time: all of them)
+type FeedQuery struct {
+	Tag    string `json:"tag"`
+	Cursor string `json:"cursor"`
+}
+
+// FeedResult is a creator's works newer than the cursor (all of them the first time), in any order
+type FeedResult struct {
+	Works []FeedWork `json:"works"`
+	// Cursor is passed back next time (the same one when nothing is new)
+	Cursor string `json:"cursor"`
+	// NewestAt is when the creator's newest work came out (Unix ms; 0 when not known): the app asks less often for
+	// creators who have long had nothing new
+	NewestAt int64 `json:"newestAt,omitempty"`
+}
+
+// FeedWork is a work of a creator's feed
+type FeedWork struct {
+	ID string `json:"id"`
+	// Order puts the site's works in order, newer larger (an id that grows, a time)
+	Order int64 `json:"order"`
+	// Summary, when the plugin has it already (else the app asks Summaries for it when it is shown)
+	Summary *Summary `json:"summary,omitempty"`
+}
+
+// SummariesQuery asks for the info of works by their ids
+type SummariesQuery struct {
+	IDs []string `json:"ids"`
+}
+
+// FeedFilterQuery narrows works of the feed by the filters of Favorites (those with "favorites" in their In): Works
+// are the candidates, with the summaries the app has
+type FeedFilterQuery struct {
+	Filters map[string]string `json:"filters"`
+	Works   []FeedWork        `json:"works"`
+}

@@ -678,6 +678,11 @@ select { cursor: pointer; }
 
 /* ---------------------------------------------------------------- Favorites */
 .view.favorites { flex-direction: row; }
+/* how the site's Favorites feed stands, under the toolbar */
+.feed-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 16px 6px; font-size: 0.8571rem; }
+.feed-bar > span { display: inline-flex; align-items: center; gap: 6px; }
+.spinner.small { width: 12px; height: 12px; border-width: 2px; display: inline-block; }
+.sidebar .badge.feed-new { background: var(--ok); }
 .list-title-row { font-size: 0.8571rem; color: var(--text-3); padding: 2px 4px; }
 /* a list's title with the choice of its order at the right */
 .list-title-row.with-sort { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

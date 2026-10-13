@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"poruneko/internal/model"
 )
@@ -165,6 +166,21 @@ type StatusTeller interface {
 type ViewSource interface {
 	ViewHeader(ctx context.Context, view, query string) (*model.ViewHeader, error)
 	ViewAction(ctx context.Context, view, query, action string) (model.Text, error)
+}
+
+// FeedSource is a site whose Favorites the app keeps as a feed: one creator's works newer than what was seen, the
+// info of works by their ids, and the works kept by the Favorites filters
+type FeedSource interface {
+	// HasFeed: the site answers Feed (else its Favorites are listed by ListAny)
+	HasFeed() bool
+	Feed(ctx context.Context, tag, cursor string) (*model.FeedResult, error)
+	Summaries(ctx context.Context, ids []string) (*model.ListResult, error)
+	// FeedFilter gives the ids kept by the filters (ok false when the site has no filtering of its own)
+	FeedFilter(ctx context.Context, filters map[string]string, works []model.FeedWork) (ids []string, ok bool, err error)
+	// FeedPerMinute is how many creators may be asked about in a minute (0: the default)
+	FeedPerMinute() int
+	// LimitedAt is when the site last answered with 429 (too many requests)
+	LimitedAt() time.Time
 }
 
 // FavoriteNamer is a site whose own Favorites can be narrowed by names it gives (its lists and users...)

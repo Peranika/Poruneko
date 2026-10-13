@@ -36,6 +36,7 @@ import type {
   FavoriteName,
   FavoritesQuery,
   FavoritesResult,
+  FeedStatus,
   GalleryDetail,
   GallerySummary,
   HistoryEntry,
@@ -106,6 +107,10 @@ export const api = {
   suggest: (site: string, term: string): Promise<Suggestion[]> => go.Suggest(site, term),
   /** Works by bookmarked artists (Favorites) */
   favorites: (q: FavoritesQuery): Promise<FavoritesResult> => go.Favorites(q),
+  /** How the feed of each site with one stands (site -> status) */
+  feedStatuses: (): Promise<Record<string, FeedStatus>> => go.FeedStatuses(),
+  /** Asks every creator of a site about new works now */
+  feedCheckAll: (site: string): Promise<void> => go.FeedCheckAll(site),
   /** Only the artists and groups Favorites searches for (no site search, so it returns at once) */
   favoriteNames: (q: FavoritesQuery): Promise<FavoriteName[]> => go.FavoriteNames(q),
 
@@ -236,7 +241,8 @@ export const api = {
   onDownloadProgress: (cb: (p: DownloadProgress) => void): (() => void) => EventsOn('download:progress', cb),
   onBookmarksChanged: (cb: () => void): (() => void) => EventsOn('bookmarks:changed', cb),
   onSeriesChanged: (cb: () => void): (() => void) => EventsOn('series:changed', cb),
-  onReadChanged: (cb: (r: ReadState) => void): (() => void) => EventsOn('read:changed', cb)
+  onReadChanged: (cb: (r: ReadState) => void): (() => void) => EventsOn('read:changed', cb),
+  onFeedChanged: (cb: (c: { site: string; status: FeedStatus }) => void): (() => void) => EventsOn('feed:changed', cb)
 }
 
 const parseKey = (key: string): [string, string] => {

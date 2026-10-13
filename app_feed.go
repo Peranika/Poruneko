@@ -1,0 +1,197 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"poruneko/internal/feed"
+	"poruneko/internal/model"
+	"poruneko/internal/site"
+	"poruneko/internal/store"
+)
+
+// The Favorites feed: for a site whose plugin answers "feed", the app keeps the works of the bookmarked creators
+// itself (internal/feed) and checks them now and then, so Favorites shows them from there. Changes of a site's feed
+// are told with "feed:changed" ({site, status})
+
+// feedPerPage is how many works a page of Favorites read from the feed has
+const feedPerPage = 25
+
+// startFeed opens the feed and follows the creators of each site with one
+func (a *App) startFeed() {
+	f, err := feed.Open(a.ctx, filepath.Join(store.DataDir(), "feed.db"))
+	if err != nil {
+		log.Printf("[feed] %v", err)
+		return
+	}
+	f.Source = feedSourceOf
+	f.Settings = a.st.Settings
+	f.OnChange = func(id model.SiteID, s model.FeedStatus) {
+		a.sh.emit("feed:changed", map[string]any{"site": id, "status": s})
+	}
+	a.feed = f
+	a.followFeeds()
+}
+
+// feedSourceOf is the site's feed (nil when its Favorites is not kept as one)
+func feedSourceOf(id model.SiteID) site.FeedSource {
+	p, err := site.Get(id)
+	if err != nil || pluginInfoOf(string(id)).Favorites.Own {
+		return nil
+	}
+	if fs, ok := p.(site.FeedSource); ok && fs.HasFeed() {
+		return fs
+	}
+	return nil
+}
+
+// followFeeds makes the creators followed on each site with a feed those of its bookmarks (artists and groups,
+// anthologies too: what Favorites shows is chosen when it is read)
+func (a *App) followFeeds() {
+	if a.feed == nil {
+		return
+	}
+	for _, p := range site.All() {
+		if feedSourceOf(p.ID()) == nil {
+			a.feed.Stop(p.ID())
+			continue
+		}
+		var tags []string
+		for _, n := range a.favoriteNames(p.ID(), false) {
+			tags = append(tags, n.Tag)
+		}
+		a.feed.Follow(p.ID(), tags)
+	}
+}
+
+var (
+	feedFollowMu    sync.Mutex
+	feedFollowTimer *time.Timer
+)
+
+// bookmarksChangedForFeed follows the creators again a little after the bookmarks change (once for many changes)
+func (a *App) bookmarksChangedForFeed() {
+	feedFollowMu.Lock()
+	defer feedFollowMu.Unlock()
+	if feedFollowTimer != nil {
+		feedFollowTimer.Stop()
+	}
+	feedFollowTimer = time.AfterFunc(3*time.Second, a.followFeeds)
+}
+
+// FeedStatuses is how the feed of each site with one stands (site -> status), for the new works on its tab
+func (a *App) FeedStatuses() map[string]model.FeedStatus {
+	out := map[string]model.FeedStatus{}
+	if a.feed == nil {
+		return out
+	}
+	for _, p := range site.All() {
+		if feedSourceOf(p.ID()) != nil {
+			out[string(p.ID())] = a.feed.Status(p.ID())
+		}
+	}
+	return out
+}
+
+// FeedCheckAll asks every creator of a site about new works now (at the site's pace)
+func (a *App) FeedCheckAll(siteID string) {
+	if a.feed != nil && feedSourceOf(model.SiteID(siteID)) != nil {
+		a.feed.CheckAll(model.SiteID(siteID))
+	}
+}
+
+// feedFavorites is a page of Favorites read from the site's feed: the works of the names chosen, newest first, by
+// the plugin's filters; the info of works shown for the first time is read from the site
+func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedSource, q model.FavoritesQuery, names []model.FavoriteName, tags []string) (*model.FavoritesResult, error) {
+	id := p.ID()
+	page := max(q.Page, 1)
+	a.feed.Opened(id, page == 1)
+	ids, err := a.feed.Works(id, tags)
+	if err != nil {
+		return nil, err
+	}
+	if q.HideBookmarked {
+		kept := ids[:0:0]
+		for _, k := range ids {
+			if _, ok := a.st.Bookmark(model.MakeKey(id, k)); !ok {
+				kept = append(kept, k)
+			}
+		}
+		ids = kept
+	}
+	if ids, err = a.feedFiltered(ctx, id, src, q.Filters, ids); err != nil {
+		return nil, err
+	}
+	from := min((page-1)*feedPerPage, len(ids))
+	shown := ids[from:min(from+feedPerPage, len(ids))]
+	items, failed, err := a.feed.Summaries(ctx, id, src, shown)
+	if err != nil {
+		log.Printf("[favorites] %s (page %d): %v", id, page, err)
+		return nil, err
+	}
+	res := &model.ListResult{Items: items, Failed: failed, Total: len(ids), Page: page, PerPage: feedPerPage}
+	if res.Failed == nil {
+		res.Failed = []string{}
+	}
+	res.FilterPages(q.MinPages, q.MaxPages)
+	res.FilterStats(browseSpec(id), q.Filters, a.ownerValues(id, q.Filters, res.Items))
+	status := a.feed.Status(id)
+	return &model.FavoritesResult{ListResult: *res, Names: names, Feed: &status}, nil
+}
+
+// feedFilterCache keeps what the plugin's filters kept of the last lists (the same list and filters ask it once)
+var feedFilterCache = struct {
+	sync.Mutex
+	keys []string
+	kept map[string]map[string]bool
+}{kept: map[string]map[string]bool{}}
+
+// feedFiltered are the ids the plugin's filters keep (all of them when it does not filter)
+func (a *App) feedFiltered(ctx context.Context, id model.SiteID, src site.FeedSource, filters map[string]string, ids []string) ([]string, error) {
+	if len(ids) == 0 {
+		return ids, nil
+	}
+	fj, _ := json.Marshal(filters)
+	key := strings.Join([]string{string(id), string(fj), ids[0], ids[len(ids)-1], strconv.Itoa(len(ids))}, "\x1f")
+	feedFilterCache.Lock()
+	kept, ok := feedFilterCache.kept[key]
+	feedFilterCache.Unlock()
+	if !ok {
+		works, err := a.feed.Candidates(id, ids)
+		if err != nil {
+			return nil, err
+		}
+		list, filters, err := src.FeedFilter(ctx, filters, works)
+		if err != nil {
+			return nil, err
+		}
+		if !filters {
+			return ids, nil
+		}
+		kept = make(map[string]bool, len(list))
+		for _, k := range list {
+			kept[k] = true
+		}
+		feedFilterCache.Lock()
+		feedFilterCache.kept[key] = kept
+		feedFilterCache.keys = append(feedFilterCache.keys, key)
+		if len(feedFilterCache.keys) > 8 {
+			delete(feedFilterCache.kept, feedFilterCache.keys[0])
+			feedFilterCache.keys = feedFilterCache.keys[1:]
+		}
+		feedFilterCache.Unlock()
+	}
+	out := make([]string, 0, len(kept))
+	for _, k := range ids {
+		if kept[k] {
+			out = append(out, k)
+		}
+	}
+	return out, nil
+}

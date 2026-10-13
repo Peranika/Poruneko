@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"sync"
+	"time"
 
 	"poruneko/internal/model"
 	"poruneko/internal/site"
@@ -36,6 +37,7 @@ var (
 	_ site.StatusTeller     = (*Site)(nil)
 	_ site.ViewSource       = (*Site)(nil)
 	_ site.FavoriteNamer    = (*Site)(nil)
+	_ site.FeedSource       = (*Site)(nil)
 )
 
 func (s *Site) ID() model.SiteID { return s.p.Info.ID }
@@ -206,6 +208,53 @@ func (s *Site) fix(g *model.GallerySummary) {
 		g.Tags = []model.TagInfo{}
 	}
 }
+
+// HasFeed: the plugin answers "feed" (the app keeps its Favorites as a feed)
+func (s *Site) HasFeed() bool { return s.p.Info.Has("feed") }
+
+// Feed is a creator's works newer than cursor (all of them for "")
+func (s *Site) Feed(ctx context.Context, tag, cursor string) (*model.FeedResult, error) {
+	var r model.FeedResult
+	if err := s.p.Call(ctx, "feed", map[string]string{"tag": tag, "cursor": cursor}, &r); err != nil {
+		return nil, err
+	}
+	for i := range r.Works {
+		if r.Works[i].Summary != nil {
+			r.Works[i].Summary.ID = r.Works[i].ID
+			s.fix(r.Works[i].Summary)
+		}
+	}
+	return &r, nil
+}
+
+// Summaries is the info of works by their ids
+func (s *Site) Summaries(ctx context.Context, ids []string) (*model.ListResult, error) {
+	var r model.ListResult
+	if !s.p.Info.Has("summaries") {
+		return nil, fmt.Errorf("plugin %s gives no summaries", s.p.Info.ID)
+	}
+	if err := s.p.Call(ctx, "summaries", map[string]any{"ids": ids}, &r); err != nil {
+		return nil, err
+	}
+	s.fixList(&r)
+	return &r, nil
+}
+
+// FeedFilter gives the ids among works kept by the Favorites filters (ok false when the plugin does not filter)
+func (s *Site) FeedFilter(ctx context.Context, filters map[string]string, works []model.FeedWork) ([]string, bool, error) {
+	if !s.p.Info.Has("feedFilter") {
+		return nil, false, nil
+	}
+	out := []string{}
+	err := s.p.Call(ctx, "feedFilter", map[string]any{"filters": filters, "works": works}, &out)
+	return out, true, err
+}
+
+// FeedPerMinute is how many creators the plugin may be asked about in a minute (0: the app's default)
+func (s *Site) FeedPerMinute() int { return s.p.Info.Favorites.FeedPerMinute }
+
+// LimitedAt is when the site last answered one of the plugin's requests with 429
+func (s *Site) LimitedAt() time.Time { return s.p.LimitedAt() }
 
 // anySite is a site plugin that also lists works by several creators (Favorites)
 type anySite struct{ *Site }

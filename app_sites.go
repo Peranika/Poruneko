@@ -54,12 +54,14 @@ func (a *App) Sites() []model.SiteInfo {
 	out := []model.SiteInfo{}
 	for _, p := range site.All() {
 		_, any := p.(site.AnyLister)
+		feed := feedSourceOf(p.ID()) != nil
+		any = any || feed
 		pi := pluginInfoOf(p.ID())
 		info := model.SiteInfo{
 			ID: p.ID(), Name: p.Name(), Favorites: any, Dir: a.st.SiteDir(p.ID()),
 			Icon: pi.Icon, Browse: pi.Browse, Version: pi.Version, Hosts: pi.DisplayHosts,
 			FromURL: pi.Has("fromURL"), Status: pi.Has("status"), Login: pi.Login != nil && loginwin.Supported(),
-			OwnFavorites: pi.Favorites.Own, FavoriteNames: pi.Favorites.Own && pi.Has("favoriteNames"),
+			OwnFavorites: pi.Favorites.Own, Feed: feed, FavoriteNames: pi.Favorites.Own && pi.Has("favoriteNames"),
 			FileNameFormat: pi.FileNameFormat,
 		}
 		if len(info.Hosts) == 0 {

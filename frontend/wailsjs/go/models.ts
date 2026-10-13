@@ -706,6 +706,28 @@ export namespace model {
 	        this.maxPages = source["maxPages"];
 	    }
 	}
+	export class FeedStatus {
+	    creators: number;
+	    importing: number;
+	    new: number;
+	    pausedUntil?: number;
+	    checking?: boolean;
+	    checked?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new FeedStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.creators = source["creators"];
+	        this.importing = source["importing"];
+	        this.new = source["new"];
+	        this.pausedUntil = source["pausedUntil"];
+	        this.checking = source["checking"];
+	        this.checked = source["checked"];
+	    }
+	}
 	export class FavoritesResult {
 	    items: GallerySummary[];
 	    failed: string[];
@@ -715,6 +737,7 @@ export namespace model {
 	    hidden: number;
 	    more?: boolean;
 	    names: FavoriteName[];
+	    feed?: FeedStatus;
 	
 	    static createFrom(source: any = {}) {
 	        return new FavoritesResult(source);
@@ -730,6 +753,7 @@ export namespace model {
 	        this.hidden = source["hidden"];
 	        this.more = source["more"];
 	        this.names = this.convertValues(source["names"], FavoriteName);
+	        this.feed = this.convertValues(source["feed"], FeedStatus);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -750,6 +774,21 @@ export namespace model {
 		    return a;
 		}
 	}
+	export class FeedSiteSettings {
+	    off?: boolean;
+	    pace?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FeedSiteSettings(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.off = source["off"];
+	        this.pace = source["pace"];
+	    }
+	}
+	
 	
 	
 	export class PageInfo {
@@ -1078,6 +1117,8 @@ export namespace model {
 	}
 	export class Settings {
 	    libraryDir: string;
+	    feed?: Record<string, FeedSiteSettings>;
+	    feedInfoMB?: number;
 	    pluginSettings: Record<string, any>;
 	    siteDirs: Record<string, string>;
 	    autoDownload: boolean;
@@ -1118,6 +1159,8 @@ export namespace model {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.libraryDir = source["libraryDir"];
+	        this.feed = this.convertValues(source["feed"], FeedSiteSettings, true);
+	        this.feedInfoMB = source["feedInfoMB"];
 	        this.pluginSettings = source["pluginSettings"];
 	        this.siteDirs = source["siteDirs"];
 	        this.autoDownload = source["autoDownload"];
@@ -1179,6 +1222,7 @@ export namespace model {
 	    browse?: BrowseSpec;
 	    fromURL: boolean;
 	    ownFavorites: boolean;
+	    feed?: boolean;
 	    favoriteNames: boolean;
 	    fileNameFormat: string;
 	    status: boolean;
@@ -1201,6 +1245,7 @@ export namespace model {
 	        this.browse = this.convertValues(source["browse"], BrowseSpec);
 	        this.fromURL = source["fromURL"];
 	        this.ownFavorites = source["ownFavorites"];
+	        this.feed = source["feed"];
 	        this.favoriteNames = source["favoriteNames"];
 	        this.fileNameFormat = source["fileNameFormat"];
 	        this.status = source["status"];

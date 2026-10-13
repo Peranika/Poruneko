@@ -5,7 +5,8 @@ import { filtersOn, filterDefaults, loadMoreOf, siteInfo, textOf, viewOf } from 
 import { SITE_NAME_LABEL } from '../labels'
 import { defaultQuery, pageRangeKey, searchQuery, useApp, type PageRange } from '../state'
 import { loadJSON, loadString, saveJSON, saveString } from '../storage'
-import type { FavoriteName, FavoritesResult } from '../types'
+import type { FavoriteName, FavoritesResult, FeedStatus } from '../types'
+import { useFeedStatus } from '../feed'
 import { GalleryItem } from './GalleryItem'
 import { Icon } from './Icon'
 import { MultiFilter } from './MultiFilter'
@@ -73,8 +74,10 @@ export function FavoritesView({
     minPages: pages.minPages,
     maxPages: pages.maxPages
   }
+  // read again with the works the site's feed found since (its "show new" button)
+  const [reloads, setReloads] = useState(0)
   // reload from the start when the query (other than the page number) or the Favorites targets change
-  const resetKey = JSON.stringify(cond) + '|' + favSig
+  const resetKey = JSON.stringify(cond) + '|' + favSig + '|' + reloads
   const [res, setRes] = useState<FavoritesResult | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   useCardKeyNav(scroller)
@@ -313,6 +316,16 @@ export function FavoritesView({
             <ThumbSizeSlider value={thumbSize} onChange={setThumbSize} />
             <LayoutToggle value={layout} onChange={setLayout} />
           </div>
+          {siteInfo(site)?.feed && (
+            <FeedBar
+              site={site}
+              loaded={res?.feed}
+              onShowNew={() => {
+                setReloads((n) => n + 1)
+                if (page !== 1) go({ page: 1 })
+              }}
+            />
+          )}
         </ViewTop>
 
         <div className="scroll" ref={scroller}>
@@ -343,6 +356,47 @@ export function FavoritesView({
           />
         </div>
       </section>
+    </div>
+  )
+}
+
+/**
+ * How the site's feed stands, above its works: creators being taken in, a pause the site asked for, the works found
+ * since the list was read (to read it again with them), and checking everyone now
+ */
+function FeedBar({ site, loaded, onShowNew }: { site: string; loaded?: FeedStatus; onShowNew(): void }) {
+  const live = useFeedStatus(site)
+  const s = live ?? loaded
+  if (!s) return null
+  const paused = s.pausedUntil && s.pausedUntil > Date.now() ? new Date(s.pausedUntil) : null
+  return (
+    <div className="feed-bar">
+      {s.importing > 0 && (
+        <span className="muted">
+          <span className="spinner small" /> {t('favorites.feedImporting', { done: s.creators - s.importing, total: s.creators })}
+        </span>
+      )}
+      {paused && (
+        <span className="warn">
+          <Icon name="alert" size={13} />{' '}
+          {t('favorites.feedPaused', { time: paused.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
+        </span>
+      )}
+      <div className="spacer" />
+      {s.new > 0 && (
+        <button className="btn small primary" title={t('favorites.feedShowNewTitle')} onClick={onShowNew}>
+          {t('favorites.feedShowNew', { n: s.new })}
+        </button>
+      )}
+      {s.checking ? (
+        <span className="muted">
+          <span className="spinner small" /> {t('favorites.feedChecking', { done: s.checked ?? 0, total: s.creators - s.importing })}
+        </span>
+      ) : (
+        <button className="btn small ghost" title={t('favorites.feedCheckAllTitle')} onClick={() => void api.feedCheckAll(site)}>
+          <Icon name="refresh" size={13} /> {t('favorites.feedCheckAll')}
+        </button>
+      )}
     </div>
   )
 }

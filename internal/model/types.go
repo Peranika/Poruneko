@@ -518,6 +518,11 @@ type ViewerSettings struct {
 
 type Settings struct {
 	LibraryDir string `json:"libraryDir"`
+	// Feed is how often each site's Favorites feed is checked (site -> settings; none: the standard pace)
+	Feed map[string]FeedSiteSettings `json:"feed,omitempty"`
+	// FeedInfoMB is how much of the feed's work info is kept (MB; 0: the default, 50): past it the info of works
+	// shown longest ago goes (it is read again when they are shown)
+	FeedInfoMB int `json:"feedInfoMB,omitempty"`
 	// PluginSettings are the site plugins' settings: plugin id -> filter id -> the value used by default
 	PluginSettings map[string]map[string]string `json:"pluginSettings"`
 	// SiteDirs are the save locations chosen for site plugins (site id -> folder). A site without one saves in
@@ -647,6 +652,8 @@ type SiteInfo struct {
 	FromURL bool `json:"fromURL"`
 	// OwnFavorites: Favorites lists the plugin's own choice of works, not works by the bookmarked artists
 	OwnFavorites bool `json:"ownFavorites"`
+	// Feed: the app keeps the site's Favorites as a feed (checking its creators for new works now and then)
+	Feed bool `json:"feed,omitempty"`
 	// FavoriteNames: with OwnFavorites, the plugin gives the names Favorites can be narrowed by (its lists and
 	// users...)
 	FavoriteNames bool `json:"favoriteNames"`
@@ -915,4 +922,46 @@ type ViewLink struct {
 type FavoritesResult struct {
 	ListResult
 	Names []FavoriteName `json:"names"`
+	// Feed is how the site's feed stands, when the app keeps its Favorites as a feed (nil otherwise)
+	Feed *FeedStatus `json:"feed,omitempty"`
+}
+
+// ---------------------------------------------------------------- The Favorites feed
+
+// FeedWork is a work of a creator's feed, as a site plugin gives it
+type FeedWork struct {
+	ID string `json:"id"`
+	// Order puts the site's works in order, newer larger
+	Order   int64           `json:"order"`
+	Summary *GallerySummary `json:"summary,omitempty"`
+}
+
+// FeedResult is a creator's works newer than the cursor asked with (all of them for none)
+type FeedResult struct {
+	Works    []FeedWork `json:"works"`
+	Cursor   string     `json:"cursor"`
+	NewestAt int64      `json:"newestAt,omitempty"`
+}
+
+// FeedStatus is how a site's feed stands
+type FeedStatus struct {
+	// Creators are the creators followed; Importing those whose works are being taken in for the first time
+	Creators  int `json:"creators"`
+	Importing int `json:"importing"`
+	// New is how many works were found since Favorites was last opened
+	New int `json:"new"`
+	// PausedUntil: the site asked for fewer requests, so checking waits until then (Unix ms; 0 when not)
+	PausedUntil int64 `json:"pausedUntil,omitempty"`
+	// Checking: a check of every creator the user asked for is under way, Checked of Creators done
+	Checking bool `json:"checking,omitempty"`
+	Checked  int  `json:"checked,omitempty"`
+}
+
+// FeedSiteSettings is how often a site's feed is checked
+type FeedSiteSettings struct {
+	// Off: no checks of their own; only while Favorites is open (and its refresh)
+	Off bool `json:"off,omitempty"`
+	// Pace: by how recent each creator's works are, "" standard | "low" (half as often) | "high" (twice as often);
+	// or every creator at a fixed interval, "every:<duration>" (such as "every:24h" for every day)
+	Pace string `json:"pace,omitempty"`
 }

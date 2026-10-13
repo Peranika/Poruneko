@@ -132,8 +132,9 @@ func (a *App) Favorites(q model.FavoritesQuery) (*model.FavoritesResult, error) 
 	if err != nil {
 		return nil, err
 	}
+	src := feedSourceOf(p.ID())
 	lister, ok := p.(site.AnyLister)
-	if !ok {
+	if !ok && (src == nil || a.feed == nil) {
 		return nil, apperr.New("favorites.unsupported", "this site does not support favorites search")
 	}
 
@@ -153,6 +154,9 @@ func (a *App) Favorites(q model.FavoritesQuery) (*model.FavoritesResult, error) 
 				tags = append(tags, n.Tag)
 			}
 		}
+	}
+	if src != nil && a.feed != nil {
+		return a.feedFavorites(ctx, p, src, q, names, tags)
 	}
 	var exclude map[string]bool
 	if q.HideBookmarked {

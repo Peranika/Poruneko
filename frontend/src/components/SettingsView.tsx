@@ -140,6 +140,40 @@ function PluginList({ list }: { list: PluginInfo[] | null }) {
   )
 }
 
+/** The paces a site's Favorites feed can be checked at (see FeedSiteSettings.pace) */
+const FEED_PACES = ['', 'low', 'high', 'every:6h', 'every:12h', 'every:24h', 'every:168h'] as const
+
+/** How often a site's Favorites feed is checked: on its own or only while Favorites is open, and at what pace */
+function FeedSettings({ site }: { site: string }) {
+  const { settings, updateSettings } = useApp()
+  const own = settings?.feed?.[site] ?? {}
+  const set = (p: { off?: boolean; pace?: string }) => updateSettings({ feed: { ...settings?.feed, [site]: { ...own, ...p } } })
+  return (
+    <>
+      <label className="row-setting">
+        <span>
+          {t('settings.feedAuto')}
+          <small className="muted">{t('settings.feedAutoHint')}</small>
+        </span>
+        <input type="checkbox" checked={!own.off} onChange={(e) => set({ off: !e.target.checked })} />
+      </label>
+      <label className="row-setting">
+        <span>
+          {t('settings.feedPace')}
+          <small className="muted">{t('settings.feedPaceHint')}</small>
+        </span>
+        <select value={own.pace ?? ''} onChange={(e) => set({ pace: e.target.value })}>
+          {FEED_PACES.map((p) => (
+            <option key={p} value={p}>
+              {t(`settings.feedPaces.${p}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  )
+}
+
 /** A plugin's version and hosts (or a Susie plug-in's formats) */
 const pluginDetail = (p: PluginInfo): string =>
   p.kind === 'susie'
@@ -247,6 +281,7 @@ function SiteSection({ site, plugin, onDirChanged }: { site: SiteInfo; plugin?: 
           </select>
         </label>
       )}
+      {site.feed && settings && <FeedSettings site={site.id} />}
       {defaults.map((f) => (
         <label key={f.id} className="row-setting">
           <span>
@@ -474,6 +509,21 @@ export function SettingsView() {
                 </span>
                 <input type="checkbox" checked={s.infiniteScroll} onChange={(e) => updateSettings({ infiniteScroll: e.target.checked })} />
               </label>
+              {sites.some((x) => x.feed) && (
+                <label className="row-setting">
+                  <span>
+                    {t('settings.feedInfoMB')}
+                    <small className="muted">{t('settings.feedInfoMBHint')}</small>
+                  </span>
+                  <select value={s.feedInfoMB || 50} onChange={(e) => updateSettings({ feedInfoMB: Number(e.target.value) })}>
+                    {[20, 50, 100, 200, 500].map((mb) => (
+                      <option key={mb} value={mb}>
+                        {mb} MB
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </section>
 
             <section id="set-viewer">

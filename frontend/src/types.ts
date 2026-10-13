@@ -387,6 +387,8 @@ export interface SiteInfo {
   browse: BrowseSpec | null
   /** Works can be added from their URL on the site */
   fromURL: boolean
+  /** The app keeps the site's Favorites as a feed (checking its creators for new works now and then) */
+  feed?: boolean
   /** Favorites lists the plugin's own choice of works, not works by the bookmarked artists */
   ownFavorites: boolean
   /** With ownFavorites: the plugin gives the names Favorites can be narrowed by (its lists and users...) */
@@ -485,6 +487,10 @@ export interface IconFile {
 }
 
 export interface Settings {
+  /** How often each site's Favorites feed is checked (site -> settings) */
+  feed?: Record<string, FeedSiteSettings>
+  /** How much of the feed's work info is kept (MB; 0 or absent: 50) */
+  feedInfoMB?: number
   /** Save locations chosen for the site plugins (site id -> folder; see SiteInfo.dir) */
   siteDirs: Record<string, string>
   /** The folders of the user's own archives, each a tab (changed with addLocalDir / setLocalDir / removeLocalDir) */
@@ -591,4 +597,28 @@ export interface FavoriteName {
 
 export interface FavoritesResult extends ListResult {
   names: FavoriteName[]
+  /** How the site's feed stands, when the app keeps its Favorites as one */
+  feed?: FeedStatus
+}
+
+/** How a site's Favorites feed stands */
+export interface FeedStatus {
+  /** The creators followed, and those whose works are being taken in for the first time */
+  creators: number
+  importing: number
+  /** Works found since Favorites was last opened */
+  new: number
+  /** The site asked for fewer requests: checks wait until then (Unix ms) */
+  pausedUntil?: number
+  /** A check of every creator is under way, checked of creators done */
+  checking?: boolean
+  checked?: number
+}
+
+/** How often a site's feed is checked */
+export interface FeedSiteSettings {
+  /** No checks of its own: only while Favorites is open */
+  off?: boolean
+  /** "" standard | "low" | "high" (by how recent each creator's works are), or "every:<duration>" for every creator */
+  pace?: string
 }

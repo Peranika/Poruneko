@@ -73,3 +73,24 @@ func TestMethodsTheSiteHasNot(t *testing.T) {
 		t.Fatal("features")
 	}
 }
+
+// a site keeping Favorites as a feed
+type feedSite struct{ testSite }
+
+func (feedSite) Feed(q FeedQuery) (*FeedResult, error) {
+	return &FeedResult{Works: []FeedWork{{ID: "9", Order: 9}}, Cursor: q.Tag + "@9"}, nil
+}
+
+func TestTheFeedIsAnswered(t *testing.T) {
+	if !HasFeature(feedSite{}, "feed") || HasFeature(feedSite{}, "summaries") {
+		t.Fatal("features of a feed site")
+	}
+	res, err := Handle(feedSite{}, "feed", json.RawMessage(`{"tag":"artist:a","cursor":"5"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(res)
+	if string(b) != `{"works":[{"id":"9","order":9}],"cursor":"artist:a@9"}` {
+		t.Errorf("feed: %s", b)
+	}
+}

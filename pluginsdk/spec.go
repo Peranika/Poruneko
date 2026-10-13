@@ -59,6 +59,9 @@ type Favorites struct {
 	// Scoped: Favorites is made of different lists (the names above): one of them is always chosen, the first at
 	// first, with no "all" above them
 	Scoped bool `json:"scoped,omitempty"`
+	// FeedPerMinute is how many creators the app asks Feed about in a minute at most (0: the app's default, 20);
+	// lower for a site that limits its requests
+	FeedPerMinute int `json:"feedPerMinute,omitempty"`
 }
 
 // BrowseSpec is a site's search box hint, filters, settings, kinds of tags, the numbers its works have and the
