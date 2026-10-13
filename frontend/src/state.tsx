@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, isBookmarked, isFileKey, isLocalKey, setRangeThumbSetting, setThumbVersions } from './api'
-import type { GroupBy } from './bookmarkList'
+import { loadPrefs, spaceOf, type GroupBy } from './bookmarkList'
 import { UNBOOKMARK_RANGE_CONFIRM, hasRangeFile } from './bookmarkActions'
 import { applyFontScale, applyTheme } from './display'
 import { errorText, t } from './i18n'
@@ -44,6 +44,41 @@ const newEntry = (r: Route, s: Record<string, unknown> = {}): Entry => ({ id: ++
 
 /** Maximum number of history entries kept */
 const MAX_HISTORY = 100
+
+/**
+ * The list a series shown on the Bookmarks (or a local folder's) screen lies in: that screen's groups as last shown
+ * (undefined for any other screen)
+ */
+function outerOfSeries(r: Route): Route | undefined {
+  if (r.name === 'bookmarks' && r.view?.mode === 'series') {
+    const { by, group } = loadPrefs(spaceOf('bookmarks', r.site))
+    return { name: 'bookmarks', site: r.site, view: { mode: 'groups', by, group } }
+  }
+  if (r.name === 'local' && r.view?.mode === 'series') {
+    const { by, group } = loadPrefs(spaceOf('local', r.dir))
+    return { name: 'local', dir: r.dir, view: { mode: 'groups', by, group } }
+  }
+  return undefined
+}
+
+/** Whether two routes are the same Bookmarks (or local folder's) screen */
+const sameListScreen = (a: Route, b: Route) =>
+  (a.name === 'bookmarks' && b.name === 'bookmarks' && a.site === b.site) || (a.name === 'local' && b.name === 'local' && a.dir === b.dir)
+
+/**
+ * Going back from a series goes out to the list it lies in: back to that list's entry if it is the one before,
+ * else to the list made anew in place of the series (how it was scrolled and searched is not kept then)
+ */
+function goBack(h: { stack: Entry[]; i: number }) {
+  const cur = h.stack[h.i].r
+  const outer = outerOfSeries(cur)
+  const prev = h.i > 0 ? h.stack[h.i - 1].r : undefined
+  if (outer && !(prev && sameListScreen(prev, cur) && !outerOfSeries(prev))) {
+    // what came after the series goes, as on going to a new screen
+    return { stack: [...h.stack.slice(0, h.i), newEntry(outer)], i: h.i }
+  }
+  return { ...h, i: Math.max(0, h.i - 1) }
+}
 
 /** Push e after the current entry (dropping the forward entries) */
 const pushEntry = (h: { stack: Entry[]; i: number }, e: Entry) => {
@@ -235,7 +270,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return pushEntry(h, tabOf(h.stack[h.i].r) !== tabOf(fresh) && last ? newEntry(last.r, { ...last.s }) : newEntry(fresh))
     })
   }, [])
-  const back = useCallback(() => setHist((h) => ({ ...h, i: Math.max(0, h.i - 1) })), [])
+  const back = useCallback(() => setHist(goBack), [])
   const forward = useCallback(() => setHist((h) => ({ ...h, i: Math.min(h.stack.length - 1, h.i + 1) })), [])
   const entry = hist.stack[hist.i]
   // the last screen before the works being viewed (a work opened from another work keeps the first one's)
@@ -256,7 +291,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     replace,
     back,
     forward,
-    canBack: hist.i > 0,
+    canBack: hist.i > 0 || !!outerOfSeries(entry.r),
     canForward: hist.i < hist.stack.length - 1,
     entryState: entry.s,
     entryId: entry.id
