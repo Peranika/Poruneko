@@ -276,6 +276,14 @@ export function PagedResults<R extends ListResult>(props: Props<R>) {
 
   const pages: number[] = []
   for (let p = first; p <= last; p++) pages.push(p)
+  // a work a page before already shows is not shown again (a list that moved on while it was read, a post brought
+  // back by a repost)
+  const shownBefore: Record<number, Set<string>> = {}
+  const seen = new Set<string>()
+  for (const p of pages) {
+    shownBefore[p] = new Set(seen)
+    for (const s of results[p]?.items ?? []) seen.add(s.key)
+  }
 
   return (
     <div ref={root}>
@@ -304,6 +312,7 @@ export function PagedResults<R extends ListResult>(props: Props<R>) {
           totalPages={totalPages}
           showDivider={infinite && !(p === first && p === 1)}
           result={results[p]}
+          shownBefore={shownBefore[p]}
           error={errors[p]}
           onRetry={() => loadPage(p)}
           layout={layout}
@@ -346,6 +355,7 @@ function PageSection({
   totalPages,
   showDivider,
   result,
+  shownBefore,
   error,
   onRetry,
   layout,
@@ -356,6 +366,8 @@ function PageSection({
   totalPages?: number
   showDivider: boolean
   result?: ListResult
+  /** Works the pages before show already (left out here) */
+  shownBefore?: Set<string>
   error?: string
   onRetry(): void
   layout: 'list' | 'grid'
@@ -413,7 +425,11 @@ function PageSection({
             <>
               {result.failed.length > 0 && <div className="result-info muted">{t('paged.failedItems', { n: result.failed.length })}</div>}
               {allHidden && !showDivider && <div className="page-filtered muted small">{t('paged.allHidden', { n: result.hidden })}</div>}
-              {result.items.length > 0 && <div className={`results ${layout}`}>{result.items.map((s) => renderItem(s, page, result))}</div>}
+              {result.items.length > 0 && (
+                <div className={`results ${layout}`}>
+                  {result.items.filter((s) => !shownBefore?.has(s.key)).map((s) => renderItem(s, page, result))}
+                </div>
+              )}
             </>
           )}
         </div>
