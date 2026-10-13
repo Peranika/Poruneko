@@ -4,7 +4,7 @@ import { useBackdropClose } from '../../backdrop'
 import { comboFromKey, comboFromMouse, isTyping, type ActionId } from '../../keybindings'
 import type { PageInfo, ViewerSettings } from '../../types'
 import { t } from '../../i18n'
-import { useAutoReveal } from '../../useAutoReveal'
+import { hideRevealed, useAutoReveal } from '../../useAutoReveal'
 import { useTouch } from '../../useCompact'
 import { setViewerGestures, type GestureAction } from '../../gestures'
 import { PageAnimation, PageImage, PageVideo } from './PageImage'
@@ -546,8 +546,19 @@ export function Viewer(props: Props) {
     if (!immersive || !moved) return
     setUiVisible(true)
     window.clearTimeout(hideTimer.current)
-    hideTimer.current = window.setTimeout(() => setUiVisible(false), 2500)
+    if (!pauseHold) hideTimer.current = window.setTimeout(() => setUiVisible(false), 2500)
   }
+  // a video (or the animation) paused by a click on it brings out the toolbar and keeps it until it plays again: a
+  // video filling the view leaves nowhere else to click for it
+  const [pauseHold, setPauseHold] = useState(false)
+  const holdRef = useRef(pauseHold)
+  holdRef.current = pauseHold
+  const onVideoToggle = useCallback((playing: boolean) => {
+    window.clearTimeout(hideTimer.current)
+    setPauseHold(!playing)
+    setUiVisible(!playing)
+    if (playing) hideRevealed()
+  }, [])
   // normally the toolbar overlays the page and appears only when the cursor is at the bottom of the view
   const barRef = useRef<HTMLDivElement>(null)
   // a locked bar is always shown (and sits below the pages instead of over them)
@@ -563,9 +574,9 @@ export function Viewer(props: Props) {
     startHidden
   )
   // a touch screen has no cursor: tapping the middle of the page shows and hides the bar
-  const barVisible = barLocked || (touch ? uiVisible : barRevealed)
+  const barVisible = barLocked || pauseHold || (touch ? uiVisible : barRevealed)
   // whether the toolbar is actually on screen (in full screen it hides with the rest of the UI unless locked)
-  const barShown = immersive ? uiVisible || barLocked : barVisible
+  const barShown = immersive ? uiVisible || barLocked || pauseHold : barVisible
   // shown for a moment on opening and on entering or leaving full screen (not when the work opened with them hidden)
   const quietStart = useRef(!!startHidden)
   useEffect(() => {
@@ -676,6 +687,7 @@ export function Viewer(props: Props) {
         onEnded={slideshow ? () => videoEnded.current?.() : undefined}
         onDuration={(sec) => videoLength.current?.(sec)}
         onElement={(el) => onVideoElement(i, el)}
+        onToggle={onVideoToggle}
       />
     ) : videos.has(i) ? (
       <PageVideo
@@ -688,6 +700,7 @@ export function Viewer(props: Props) {
         onEnded={slideshow ? () => videoEnded.current?.() : undefined}
         onDuration={(sec) => videoLength.current?.(sec)}
         onElement={(el) => onVideoElement(i, el)}
+        onToggle={onVideoToggle}
       />
     ) : (
       <PageImage
@@ -709,6 +722,20 @@ export function Viewer(props: Props) {
     () => (shownVideo === undefined ? null : (videoEls.current.get(shownVideo) ?? null)),
     [shownVideo, videoTick] // eslint-disable-line react-hooks/exhaustive-deps
   )
+  // the hold ends when the video shown changes or plays by other means (the toolbar's button, a key)
+  useEffect(() => {
+    setPauseHold(false)
+    if (!activeVideo) return
+    const played = () => {
+      if (!holdRef.current) return
+      // the toolbar held out goes after a while, as after a move of the mouse
+      setPauseHold(false)
+      window.clearTimeout(hideTimer.current)
+      hideTimer.current = window.setTimeout(() => setUiVisible(false), 2500)
+    }
+    activeVideo.addEventListener('play', played)
+    return () => activeVideo.removeEventListener('play', played)
+  }, [activeVideo])
 
   const label = current.length > 1 ? `${current[0] + 1}-${current[current.length - 1] + 1}` : `${current[0] + 1}`
 

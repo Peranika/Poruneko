@@ -147,7 +147,7 @@ const VOLUME_KEY = 'viewer.volume'
 
 /**
  * A page that is a video, played from the start when shown. It has no controls of its own: the viewer's toolbar
- * controls it (onElement hands the element over) and a click plays or pauses it. It loops unless onEnded is given
+ * controls it (onElement hands the element over) and a click plays or pauses it (onToggle). It loops unless onEnded is given
  * (the slideshow then turns the page when it ends)
  */
 export function PageVideo({
@@ -158,7 +158,8 @@ export function PageVideo({
   marker,
   onEnded,
   onDuration,
-  onElement
+  onElement,
+  onToggle
 }: {
   src: string
   w: number
@@ -168,6 +169,8 @@ export function PageVideo({
   onEnded?(): void
   onDuration?(seconds: number): void
   onElement?(el: HTMLVideoElement | null): void
+  /** It was played (true) or paused by a click on it */
+  onToggle?(playing: boolean): void
 }) {
   const [state, setState] = useState<'loading' | 'ok' | 'err'>('loading')
   const ref = useRef<HTMLVideoElement>(null)
@@ -201,6 +204,7 @@ export function PageVideo({
         onClick={(e) => {
           e.stopPropagation()
           const v = e.currentTarget
+          onToggle?.(v.paused)
           void (v.paused ? v.play().catch(() => {}) : v.pause())
         }}
       />
@@ -235,7 +239,8 @@ export function PageAnimation({
   marker,
   onEnded,
   onDuration,
-  onElement
+  onElement,
+  onToggle
 }: {
   srcs: string[]
   delays: number[]
@@ -246,6 +251,8 @@ export function PageAnimation({
   onEnded?(): void
   onDuration?(seconds: number): void
   onElement?(player: AnimationPlayer | null): void
+  /** It was played (true) or paused by a click on it */
+  onToggle?(playing: boolean): void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const frames = useRef<HTMLImageElement[]>([])
@@ -320,6 +327,7 @@ export function PageAnimation({
         ref={canvas}
         onClick={(e) => {
           e.stopPropagation()
+          onToggle?.(player.paused)
           void (player.paused ? player.play() : player.pause())
         }}
       />

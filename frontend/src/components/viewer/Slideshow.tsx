@@ -72,7 +72,7 @@ export function SlideshowControl({
             <Icon name="pause" className="slide-pause" />
           </>
         ) : (
-          <Icon name="play" />
+          <Icon name="slideshow" />
         )}
       </button>
       <div className="bar-pop slide-pop pop-left">
