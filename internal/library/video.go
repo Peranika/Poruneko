@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -66,6 +67,8 @@ func retryVideo(ctx context.Context, p site.Provider, id string, index int, try 
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		// a transfer that broke or stalled goes on from where it stopped: logged, to tell a slow server from a refusal
+		log.Printf("[video] %s/%d: %v (got some: %v), trying again", id, index, err, got)
 		if got {
 			fails = 0
 		} else if fails++; fails >= videoTries {
