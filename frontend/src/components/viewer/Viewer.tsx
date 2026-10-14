@@ -104,6 +104,8 @@ export function Viewer(props: Props) {
   const { direction, coverSingle, fit } = settings
   // moire reduction and sharpening (undefined: none)
   const filters = useMemo(() => pageFiltersOf(settings), [settings.moire, settings.sharpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  // GIFs move: the filters draw a copy of their first frame over them, so they are shown as they are
+  const unfiltered = useMemo(() => new Set(pages.filter((p) => /\.gif$/i.test(p.name)).map((p) => p.index)), [pages])
   const rtl = direction === 'rtl'
   const stageRef = useRef<HTMLDivElement>(null)
   const size = useSize(stageRef)
@@ -579,7 +581,7 @@ export function Viewer(props: Props) {
     // with moire reduction or sharpening, also wait for the filtered pages so they do not show unfiltered first
     const reduced = filters
       ? layoutSpread(pages, target, fit, size, rtl)
-          .filter((it) => !videos.has(it.index))
+          .filter((it) => !videos.has(it.index) && !unfiltered.has(it.index))
           .map((it) => preparePage(imageUrl(galleryKey, it.index), it, filters).catch(() => {}))
       : []
     // the pages are measured as they decode, so they are shown in their own shape at once
@@ -608,7 +610,8 @@ export function Viewer(props: Props) {
         const sp = spreads[at + d]
         if (!sp) continue
         for (const it of layoutSpread(pages, sp, fit, size, rtl))
-          if (!videos.has(it.index)) void preparePage(imageUrl(galleryKey, it.index), it, filters, true).catch(() => {})
+          if (!videos.has(it.index) && !unfiltered.has(it.index))
+            void preparePage(imageUrl(galleryKey, it.index), it, filters, true).catch(() => {})
       }
     }, 0)
     return () => window.clearTimeout(timer)
@@ -676,7 +679,7 @@ export function Viewer(props: Props) {
         src={imageUrl(galleryKey, i)}
         w={w}
         h={h}
-        filters={filters}
+        filters={unfiltered.has(i) ? undefined : filters}
         // a site's work shows the page's thumbnail while the page loads (the user's own archives load at once)
         placeholder={isFileKey(galleryKey) ? undefined : thumbUrl(galleryKey, i, false)}
       />
