@@ -1087,6 +1087,7 @@ export namespace model {
 	    createdAt: number;
 	    keys: string[];
 	    folder?: string;
+	    cover?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Series(source);
@@ -1099,6 +1100,7 @@ export namespace model {
 	        this.createdAt = source["createdAt"];
 	        this.keys = source["keys"];
 	        this.folder = source["folder"];
+	        this.cover = source["cover"];
 	    }
 	}
 	export class ViewerSettings {

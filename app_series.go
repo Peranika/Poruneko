@@ -2,17 +2,72 @@ package main
 
 import (
 	"log"
+	"path"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"poruneko/internal/apperr"
+	"poruneko/internal/library"
 	"poruneko/internal/model"
 )
 
 // API for series (groups of works such as sequels).
 // A work belongs to at most one series, and works in a series are ordered by Keys.
 
-func (a *App) SeriesList() []model.Series { return a.st.SeriesList() }
+func (a *App) SeriesList() []model.Series {
+	list := a.st.SeriesList()
+	for i := range list {
+		if _, changed := a.seriesCover(list[i]); !changed.IsZero() {
+			list[i].Cover = "/poru/seriescover/" + list[i].ID + "?v=" + strconv.FormatInt(changed.UnixMilli(), 10)
+		}
+	}
+	return list
+}
+
+// seriesFolder is the folder of a local folder a series is: the one it was made from, else the one all its works
+// are in ("" when it has none: a site's works, or works in several folders)
+func (a *App) seriesFolder(s model.Series) string {
+	if s.Folder != "" {
+		return s.Folder
+	}
+	folder := ""
+	for _, k := range s.Keys {
+		b, ok := a.st.Bookmark(k)
+		if !ok || !model.IsFileKey(k) || b.ArchiveFile == "" {
+			return ""
+		}
+		d := path.Dir(b.ArchiveFile)
+		if folder != "" && d != folder {
+			return ""
+		}
+		folder = d
+	}
+	if _, ok := library.LocalDirOf(folder); !ok {
+		return ""
+	}
+	return folder
+}
+
+// seriesCover is the file of a series' own cover and when it changed ("" for none)
+func (a *App) seriesCover(s model.Series) (string, time.Time) {
+	folder := a.seriesFolder(s)
+	if folder == "" {
+		return "", time.Time{}
+	}
+	return a.lib.FolderCover(folder)
+}
+
+// seriesCoverFile is the file of the cover of the series with id ("" for none), for the image server
+func (a *App) seriesCoverFile(id string) string {
+	s, ok := a.st.GetSeries(id)
+	if !ok {
+		return ""
+	}
+	p, _ := a.seriesCover(s)
+	return p
+}
 
 // CreateSeries creates a series with the works in keys (works in other series leave them)
 func (a *App) CreateSeries(name string, keys []string) (model.Series, error) {

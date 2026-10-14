@@ -53,6 +53,9 @@ type Series struct {
 	Keys []string `json:"keys"`
 	// Folder is the subfolder the series was made from (as in ArchiveFile); new archives in it join
 	Folder string `json:"folder,omitempty"`
+	// Cover is the URL of the series' own cover (a cover.<image> in its folder of a local folder), worked out when
+	// the series are listed and not kept ("" for none: its works' thumbnails stand for it)
+	Cover string `json:"cover,omitempty"`
 }
 
 // values of DownloadState.Status

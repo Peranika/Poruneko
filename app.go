@@ -72,6 +72,7 @@ func (a *App) startup(ctx context.Context) {
 	}
 	a.dl.OnProgress = a.emitProgress
 	a.img.OnPageSaved = a.pageCached
+	a.img.SeriesCover = a.seriesCoverFile
 	a.dl.ResumeAll()
 	a.markInterruptedRanges()
 	a.scaleOwnerValues()

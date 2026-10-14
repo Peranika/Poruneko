@@ -3,6 +3,7 @@
 //
 //	/poru/img/{site}/{id}/{index}        page images (from the cbz if downloaded)
 //	/poru/thumb/{site}/{id}/{index}      thumbnails (small size with ?small=1)
+//	/poru/seriescover/{series id}        a series' own cover (cover.<image> in its folder of a local folder)
 package imgserver
 
 import (
@@ -39,6 +40,8 @@ type Handler struct {
 
 	// OnPageSaved is called after a page is saved while viewing (for the setting that makes a cbz when all pages are saved)
 	OnPageSaved func(key string)
+	// SeriesCover is the file of a series' own cover ("" for none): /poru/seriescover/{id}
+	SeriesCover func(id string) string
 
 	// active holds in-flight requests per gallery (canceled together when the gallery page closes)
 	mu     sync.Mutex
@@ -132,6 +135,20 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			log.Printf("[img] %s -> %d %dB %s", r.URL.String(), rec.code, rec.bytes, time.Since(start).Round(time.Millisecond))
 		}()
 		w = rec
+	}
+	// a series' own cover (the version in the query changes with the file, so it is kept long)
+	if id, ok := strings.CutPrefix(r.URL.Path, Prefix+"seriescover/"); ok {
+		p := ""
+		if h.SeriesCover != nil {
+			p = h.SeriesCover(id)
+		}
+		if p == "" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "max-age=31536000, immutable")
+		http.ServeFile(w, r, p)
+		return
 	}
 	// the id can contain "/" (the path of a user's archive in a local folder): it is everything between the
 	// site and the page number

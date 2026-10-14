@@ -171,6 +171,8 @@ export interface Series {
   keys: string[]
   /** The subfolder it was made from (works added to the folder join it) */
   folder?: string
+  /** The URL of its own cover (a cover.<image> in its folder of a local folder; none: its first work's thumbnail) */
+  cover?: string
 }
 
 /** A newer version released on GitHub */

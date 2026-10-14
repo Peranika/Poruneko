@@ -103,6 +103,8 @@ func (a *App) ScanLibrary() int {
 		a.notifyBookmarks()
 	}
 	log.Printf("[library] scanned %d archives in %s: %d added, %d gone", len(found), time.Since(start).Round(time.Millisecond), added, len(gone))
+	// a cover put in (or taken out of) a series' folder shows once the series are listed again
+	a.sh.emit("series:changed", nil)
 	return added
 }
 

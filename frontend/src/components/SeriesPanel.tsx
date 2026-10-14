@@ -168,7 +168,8 @@ export function SeriesCard({
         {/* draw from the back so the first work is on top */}
         {[...covers].reverse().map((b) => (
           <div key={b.key} className={`thumb layer-${covers.indexOf(b)}`}>
-            <img src={thumbUrl(b.key)} loading="lazy" alt="" draggable={false} />
+            {/* the front of the stack is the series' own cover when its folder has one */}
+            <img src={covers.indexOf(b) === 0 && series.cover ? series.cover : thumbUrl(b.key)} loading="lazy" alt="" draggable={false} />
           </div>
         ))}
         <span className="pages">{t('common.works', { n: all.length })}</span>

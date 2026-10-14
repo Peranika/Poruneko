@@ -250,3 +250,34 @@ func TestLocalDirs(t *testing.T) {
 		t.Fatal("LocalDirOf matched a folder deeper down")
 	}
 }
+
+// a subfolder's cover: a file named "cover" with a picture's extension, in any case; nothing else, and nothing outside
+// the local folders
+func TestFolderCover(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PORUNEKO_DATA_DIR", t.TempDir())
+	st := store.Open()
+	s := st.Settings()
+	s.LocalDirs = []model.LocalDir{{ID: 1, Path: dir}}
+	st.SetSettings(s)
+	lib := New(st)
+	t.Cleanup(lib.Close)
+	for _, f := range []string{"withcover/Cover.PNG", "withcover/a.cbz", "textonly/cover.txt", "textonly/b.cbz"} {
+		p := filepath.Join(dir, filepath.FromSlash(f))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if p, at := lib.FolderCover("@1/withcover"); filepath.Base(p) != "Cover.PNG" || at.IsZero() {
+		t.Errorf("with a cover: %q %v", p, at)
+	}
+	if p, _ := lib.FolderCover("@1/textonly"); p != "" {
+		t.Errorf("a cover.txt is not a picture: %q", p)
+	}
+	if p, _ := lib.FolderCover("withcover"); p != "" {
+		t.Errorf("outside the local folders: %q", p)
+	}
+}

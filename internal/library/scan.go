@@ -21,6 +21,7 @@ import (
 	_ "golang.org/x/image/webp"
 
 	"poruneko/internal/model"
+	"time"
 )
 
 // The user's own archives in the local folders. An archive found there becomes a work with the key
@@ -347,4 +348,31 @@ func (l *Library) pluginArchiveDetail(rel, abs string, f ArchiveFormat) (*model.
 	}
 	d.PageCount = len(d.Pages)
 	return d, nil
+}
+
+// coverExts are the kinds of picture a series' cover may be
+var coverExts = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".webp": true, ".gif": true, ".avif": true, ".bmp": true}
+
+// FolderCover is the cover picture of a subfolder of a local folder (folder as in ArchiveFile): its file named
+// "cover" with a picture's extension, in any case ("" when there is none), and when it last changed
+func (l *Library) FolderCover(folder string) (path string, changed time.Time) {
+	dir := l.absPath(folder)
+	if dir == "" {
+		return "", time.Time{}
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", time.Time{}
+	}
+	for _, e := range entries {
+		name := e.Name()
+		ext := strings.ToLower(filepath.Ext(name))
+		if e.IsDir() || !coverExts[ext] || !strings.EqualFold(strings.TrimSuffix(name, filepath.Ext(name)), "cover") {
+			continue
+		}
+		if fi, err := e.Info(); err == nil {
+			return filepath.Join(dir, name), fi.ModTime()
+		}
+	}
+	return "", time.Time{}
 }
