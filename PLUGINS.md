@@ -136,7 +136,7 @@ Each is one method; the app uses it when the plugin has it.
 
 | Interface | Method | What the app does with it |
 | --- | --- | --- |
-| `Suggester` | `Suggest(term)` | completes the search box (`[{NS, Name, Count}]`) |
+| `Suggester` | `Suggest(term)` | completes the search box (`[{NS, Name, Count, Label}]`; `Label` is shown instead of `Name` when that is an id, and choosing it still searches `NS:Name`) |
 | `FavoritesLister` | `Favorites(q)` | the Favorites screen: works having any of `q.Tags` (`artist:x`, `group:y`), newest first; leave out the keys in `q.Exclude`. With `Info.Favorites.Own`, `q.Tags` is the one name chosen (none for all, or the first with `Scoped`) |
 | `FeedReader` | `Feed(q)` | Favorites kept as a feed by the app (in place of `Favorites`; see below): the works of `q.Tag` newer than `q.Cursor` (all the first time), with the cursor for next time and when the newest came out |
 | `SummaryReader` | `Summaries(q)` | the info of works by `q.IDs` (`Items`, with the ids not read in `Failed`): for works of the feed shown without one |
@@ -334,7 +334,7 @@ func main() {}
 
 | インターフェース | メソッド | アプリでの使われ方 |
 | --- | --- | --- |
-| `Suggester` | `Suggest(term)` | 検索欄の候補（`[{NS, Name, Count}]`） |
+| `Suggester` | `Suggest(term)` | 検索欄の候補（`[{NS, Name, Count, Label}]`。`Name` が id のときは `Label` を代わりに表示し、選ぶと `NS:Name` で検索） |
 | `FavoritesLister` | `Favorites(q)` | お気に入り画面：`q.Tags`（`artist:x`・`group:y`）のどれかを持つ作品を新しい順に。`q.Exclude` のキーの作品は外す。`Info.Favorites.Own` のときは、`q.Tags` は選ばれた名前 1 つ（なしはすべて。`Scoped` なら先頭） |
 | `FeedReader` | `Feed(q)` | アプリが新着フィードとして持つお気に入り（`Favorites` の代わり。下記）：`q.Tag` の作品のうち `q.Cursor` より新しいもの（初回はすべて）と、次回の cursor、最新作の日時 |
 | `SummaryReader` | `Summaries(q)` | `q.IDs` の作品の情報（`Items`。読めなかった id は `Failed`）：情報のないフィードの作品を表示するとき |

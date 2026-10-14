@@ -1352,6 +1352,7 @@ export namespace model {
 	    ns: string;
 	    name: string;
 	    count: number;
+	    label?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Suggestion(source);
@@ -1362,6 +1363,7 @@ export namespace model {
 	        this.ns = source["ns"];
 	        this.name = source["name"];
 	        this.count = source["count"];
+	        this.label = source["label"];
 	    }
 	}
 	

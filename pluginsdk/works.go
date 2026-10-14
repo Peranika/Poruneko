@@ -167,6 +167,9 @@ type Suggestion struct {
 	NS    string `json:"ns"`
 	Name  string `json:"name"`
 	Count int    `json:"count"`
+	// Label is what is shown for it when Name is not how people know it (a creator's name for their id): choosing
+	// it still puts "ns:Name" in the search
+	Label string `json:"label,omitempty"`
 }
 
 // FavoritesQuery is a page of Favorites: works having any of Tags ("artist:x", "group:y"), newest first. With

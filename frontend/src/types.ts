@@ -117,6 +117,8 @@ export interface Suggestion {
   ns: string
   name: string
   count: number
+  /** What is shown for it when name is not how people know it (a creator's name for their id) */
+  label?: string
 }
 
 export interface CreatorCandidate {

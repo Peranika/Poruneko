@@ -156,8 +156,8 @@ export function SearchBar({
                 {namespaceLabel(s.ns, site)}
               </span>
               <span className="name">
-                {tagLabel(s.ns, s.name)}
-                {tagLabel(s.ns, s.name) !== s.name && <small className="muted"> {s.name}</small>}
+                {s.label || tagLabel(s.ns, s.name)}
+                {(s.label || tagLabel(s.ns, s.name)) !== s.name && <small className="muted"> {s.name}</small>}
               </span>
               <span className="count">{s.count.toLocaleString()}</span>
             </li>
