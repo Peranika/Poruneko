@@ -6,9 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"poruneko/internal/apperr"
 	"poruneko/internal/library"
+	"poruneko/internal/netx"
 	"poruneko/internal/plugin"
 	"poruneko/internal/site"
 	"poruneko/internal/store"
@@ -44,6 +46,10 @@ func loadPlugins(st *store.Store) {
 			id := p.Info.ID
 			p.Settings = func() map[string]string { return st.Settings().PluginSettings[id] }
 			loaded = append(loaded, p)
+			// the limits the site asks of the requests to its hosts, kept by every request of the app to them
+			for _, l := range p.Info.Limits {
+				netx.AddHostLimit(netx.HostLimit{Hosts: l.Hosts, Gap: time.Duration(l.GapMs) * time.Millisecond, Active: l.Active})
+			}
 			site.Register(plugin.Provider(p))
 		}
 		loadSusie(dir)

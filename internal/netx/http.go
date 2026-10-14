@@ -131,6 +131,12 @@ func do(ctx context.Context, method, url string, headers map[string]string, body
 		ctx, cancel = context.WithTimeout(ctx, maxTransfer)
 	}
 	defer cancel()
+	// a site's limit on its hosts (limits.go), held until the body is read
+	release, err := acquire(ctx, url)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	// cancelled when nothing comes for timeout: the timer starts again whenever part of the body arrives
 	stall := time.AfterFunc(timeout, cancel)
 	defer stall.Stop()

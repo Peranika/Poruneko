@@ -88,6 +88,7 @@ func main() {}
 | `LoadMore` | when the lists load their next page while scrolling: `near` (the default), `bottom` (only when scrolling on at the bottom) or `button`. The later ones call the site less; the user can choose another |
 | `FileNameFormat` | the file name format suggested for the site's works (such as `[{creator}] {id} {title}`) |
 | `Creators` | `FromSite`: the works' own `Artists` / `Groups` are their creators (no lookup on DLsite / FANZA). `Labels`: what the site calls the creators the app calls circle (`group`) and artist (`artist`), such as an account's display name and id |
+| `Limits` | what the site asks of the requests to some of its hosts: `[{Hosts, GapMs, Active}]`, the least time between their starts and how many at once, shared by the hosts named (subdomains too). Every request of the app to them keeps it: the plugin's own, and the pages, videos and attachments fetched from where it says (`Pace` covers the plugin's own requests only) |
 | `Favorites` | how the Favorites screen works (with `Favorites`, section 5). `Own`: it is the plugin's own choice of works (such as the user's lists), narrowed by `FavoriteNames`, and shows no artists. `Label` / `Icon` name the screen. `Scoped`: one of the names above (lists) is always chosen, the first at first |
 | `Browse` | the site's screens (section 6) |
 
@@ -292,6 +293,7 @@ func main() {}
 | `LoadMore` | 一覧を下へスクロールしたときに次のページを読むタイミング：`near`（既定）・`bottom`（一番下でさらにスクロールしたときだけ）・`button`。後ろのものほどサイトへのアクセスが減ります。ユーザーが変えられます |
 | `FileNameFormat` | このサイトの作品に勧めるファイル名の形式（`[{creator}] {id} {title}` など） |
 | `Creators` | `FromSite`：作品の `Artists` / `Groups` をそのまま作者にする（DLsite・FANZA で調べない）。`Labels`：アプリがサークル（`group`）・作者（`artist`）と呼ぶものをサイトで何と呼ぶか（アカウントの表示名と ID など） |
+| `Limits` | サイトがホストへのリクエストに求める制限：`[{Hosts, GapMs, Active}]`。開始の最小間隔と同時の本数で、挙げたホスト（サブドメインも）で共有します。プラグイン自身の通信だけでなく、指定した場所からアプリが取るページ・動画・添付にも掛かります（`Pace` はプラグイン自身の通信だけ） |
 | `Favorites` | お気に入り画面の動き（5 章の `Favorites` と組で使う）。`Own`：プラグイン独自の作品の選び方（ユーザーのリストなど）で、`FavoriteNames` で絞り込み、作者は並べない。`Label`・`Icon`：画面の名前とアイコン。`Scoped`：上の名前（リスト）のどれかが常に選ばれた状態（最初は先頭） |
 | `Browse` | サイトの画面（6 章） |
 

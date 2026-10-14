@@ -106,6 +106,9 @@ type Info struct {
 	// Pace is the least time between the plugin's requests to a host (ms; "example.com" also covers its
 	// subdomains), for a site that bans quick page loads: the app spaces them out, as the plugin cannot wait
 	Pace map[string]int `json:"pace,omitempty"`
+	// Limits are what the site asks of the requests to some of its hosts (the least time between their starts and how
+	// many at once), kept by every request of the app to them (netx.AddHostLimit)
+	Limits []HostLimit `json:"limits,omitempty"`
 	// Login lets the user sign in to the site in a window of the app, which then fills the plugin's login settings
 	// with the site's cookies (instead of pasting them)
 	Login *LoginSpec `json:"login,omitempty"`
@@ -130,6 +133,13 @@ type LoginCookie struct {
 
 // Has reports whether the plugin answers an optional method
 func (i *Info) Has(feature string) bool { return slices.Contains(i.Features, feature) }
+
+// HostLimit is a limit the site asks of the requests to some of its hosts (shared by them)
+type HostLimit struct {
+	Hosts  []string `json:"hosts"`
+	GapMs  int      `json:"gapMs,omitempty"`
+	Active int      `json:"active,omitempty"`
+}
 
 // screens puts what the info tells about creators and Favorites into the browse spec the screens read
 func (i *Info) screens() {

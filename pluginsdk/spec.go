@@ -23,6 +23,10 @@ type Info struct {
 	// Pace is the least time between the plugin's requests to a host (ms; subdomains too), for a site that bans
 	// quick page loads: the app holds each request until its turn. It applies to the plugin's own fetches only
 	Pace map[string]int `json:"pace,omitempty"`
+	// Limits are what the site asks of the requests to some of its hosts (such as 1 a second and 5 at once), kept by
+	// every request of the app to them: the plugin's own, and the pages, videos and attachments fetched from where it
+	// says. The hosts of one limit share it
+	Limits []HostLimit `json:"limits,omitempty"`
 	// Login lets the user sign in to the site in a window of the app (Windows), which fills settings with cookies
 	Login *Login `json:"login,omitempty"`
 	// LoadMore is when the lists load their next page while scrolling: "near" (the default), "bottom" (only when
@@ -193,4 +197,12 @@ type LoginCookie struct {
 	Name    string `json:"name"`
 	Setting string `json:"setting"`
 	Match   string `json:"match,omitempty"`
+}
+
+// HostLimit is the least time between the starts of requests to the hosts (subdomains too) and how many may be under
+// way at once (0: no limit of that kind)
+type HostLimit struct {
+	Hosts  []string `json:"hosts"`
+	GapMs  int      `json:"gapMs,omitempty"`
+	Active int      `json:"active,omitempty"`
 }

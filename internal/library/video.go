@@ -112,7 +112,7 @@ func rangeGet(ctx context.Context, url string, headers map[string]string, from i
 	}
 	// a server that does not answer is given up too
 	answer := time.AfterFunc(videoStall, cancel)
-	res, err := netx.Client().Do(req)
+	res, err := netx.Do(req)
 	answer.Stop()
 	if err != nil {
 		cancel()

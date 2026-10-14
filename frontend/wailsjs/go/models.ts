@@ -81,6 +81,7 @@ export namespace main {
 	    icon?: string;
 	    browse?: model.BrowseSpec;
 	    pace?: Record<string, number>;
+	    limits?: plugin.HostLimit[];
 	    // Go type: plugin
 	    login?: any;
 	    kind: string;
@@ -107,6 +108,7 @@ export namespace main {
 	        this.icon = source["icon"];
 	        this.browse = this.convertValues(source["browse"], model.BrowseSpec);
 	        this.pace = source["pace"];
+	        this.limits = this.convertValues(source["limits"], plugin.HostLimit);
 	        this.login = this.convertValues(source["login"], null);
 	        this.kind = source["kind"];
 	        this.file = source["file"];
