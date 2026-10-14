@@ -42,6 +42,14 @@ export function AttachmentURL(arg1, arg2) {
   return window['go']['main']['App']['AttachmentURL'](arg1, arg2);
 }
 
+export function BackupNow() {
+  return window['go']['main']['App']['BackupNow']();
+}
+
+export function Backups() {
+  return window['go']['main']['App']['Backups']();
+}
+
 export function BookmarkRange(arg1) {
   return window['go']['main']['App']['BookmarkRange'](arg1);
 }
@@ -64,6 +72,10 @@ export function ChangeDownloadChoice(arg1, arg2, arg3) {
 
 export function CheckUpdate() {
   return window['go']['main']['App']['CheckUpdate']();
+}
+
+export function ChooseBackup(arg1) {
+  return window['go']['main']['App']['ChooseBackup'](arg1);
 }
 
 export function ChooseSiteDir(arg1, arg2) {
@@ -154,6 +166,10 @@ export function OpenAttachment(arg1, arg2) {
   return window['go']['main']['App']['OpenAttachment'](arg1, arg2);
 }
 
+export function OpenBackupFolder() {
+  return window['go']['main']['App']['OpenBackupFolder']();
+}
+
 export function OpenExternal(arg1) {
   return window['go']['main']['App']['OpenExternal'](arg1);
 }
@@ -240,6 +256,10 @@ export function RestartApp() {
 
 export function RestartHost() {
   return window['go']['main']['App']['RestartHost']();
+}
+
+export function RestoreBackup(arg1, arg2) {
+  return window['go']['main']['App']['RestoreBackup'](arg1, arg2);
 }
 
 export function RestoreIgnoredArchives() {

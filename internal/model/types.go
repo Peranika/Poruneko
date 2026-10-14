@@ -529,6 +529,14 @@ type Settings struct {
 	LibraryDir string `json:"libraryDir"`
 	// Feed is how often each site's Favorites feed is checked (site -> settings; none: the standard pace)
 	Feed map[string]FeedSiteSettings `json:"feed,omitempty"`
+	// BackupAuto is when backups are made by themselves: "" never (only when the user asks), "start" at each start,
+	// "days" every BackupDays days
+	BackupAuto string `json:"backupAuto,omitempty"`
+	BackupDays int    `json:"backupDays,omitempty"`
+	// BackupKeep is how many backups made by themselves are kept (the oldest go)
+	BackupKeep int `json:"backupKeep,omitempty"`
+	// BackupSecrets: backups hold the plugins' secret settings too (such as login cookies)
+	BackupSecrets bool `json:"backupSecrets,omitempty"`
 	// SavedConds are the conditions the user saved on each tab of bookmarks (space -> conditions, as the screens
 	// write them: the backend only keeps them)
 	SavedConds map[string][]SavedCond `json:"savedConds,omitempty"`

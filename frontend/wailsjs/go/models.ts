@@ -1,5 +1,23 @@
 export namespace main {
 	
+	export class BackupInfo {
+	    path: string;
+	    name: string;
+	    at: number;
+	    size: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new BackupInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.name = source["name"];
+	        this.at = source["at"];
+	        this.size = source["size"];
+	    }
+	}
 	export class DownloadOptions {
 	    pages: number;
 	    attachments: model.Attachment[];
@@ -1039,6 +1057,22 @@ export namespace model {
 	        this.download = source["download"];
 	    }
 	}
+	export class SavedCond {
+	    id: string;
+	    name: string;
+	    cond: number[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SavedCond(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.cond = source["cond"];
+	    }
+	}
 	export class Series {
 	    id: string;
 	    name: string;
@@ -1126,6 +1160,11 @@ export namespace model {
 	export class Settings {
 	    libraryDir: string;
 	    feed?: Record<string, FeedSiteSettings>;
+	    backupAuto?: string;
+	    backupDays?: number;
+	    backupKeep?: number;
+	    backupSecrets?: boolean;
+	    savedConds?: Record<string, Array<SavedCond>>;
 	    feedInfoMB?: number;
 	    pluginSettings: Record<string, any>;
 	    siteDirs: Record<string, string>;
@@ -1168,6 +1207,11 @@ export namespace model {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.libraryDir = source["libraryDir"];
 	        this.feed = this.convertValues(source["feed"], FeedSiteSettings, true);
+	        this.backupAuto = source["backupAuto"];
+	        this.backupDays = source["backupDays"];
+	        this.backupKeep = source["backupKeep"];
+	        this.backupSecrets = source["backupSecrets"];
+	        this.savedConds = this.convertValues(source["savedConds"], Array<SavedCond>, true);
 	        this.feedInfoMB = source["feedInfoMB"];
 	        this.pluginSettings = source["pluginSettings"];
 	        this.siteDirs = source["siteDirs"];

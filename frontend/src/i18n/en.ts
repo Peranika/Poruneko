@@ -966,6 +966,33 @@ export const en: Dict = {
     signOutAll: 'Sign out all',
     signedOut: 'All devices are signed out'
   },
+  backup: {
+    title: 'Backups',
+    auto: 'Back up by itself',
+    autoHint:
+      "Made in the backups folder of the data folder: bookmarks, series, how far read, marks, settings and history (not the works' files)",
+    autoOff: 'Never (only when asked)',
+    autoStart: 'At each start',
+    autoDays: 'Every n days',
+    daysUnit: 'days',
+    keep: 'How many are kept',
+    keepHint: 'Past it the oldest go',
+    secrets: 'Include secret settings such as logins',
+    secretsHint: "Left out when off; putting one back keeps this machine's",
+    actions: 'Actions',
+    now: 'Back up now',
+    openFolder: 'Open the folder',
+    fromFile: 'Put back from a file…',
+    chooseTitle: 'Choose a backup to put back',
+    restore: 'Put back',
+    restoreTitle: 'Put a backup back',
+    restoreHint:
+      '"Replace" makes the bookmarks and the rest what the backup holds. "Add" adds only the works and the rest missing here, keeping the newer of how far read and the marks. Either way this machine\'s folders stay',
+    add: 'Add',
+    replace: 'Replace',
+    made: 'Made a backup'
+  },
+
   update: {
     title: 'Updates',
     available: 'Poruneko {version} is available',

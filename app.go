@@ -78,6 +78,7 @@ func (a *App) startup(ctx context.Context) {
 	_ = a.remote.Start()
 	a.startTray()
 	a.startFeed()
+	go a.autoBackup()
 	go func() {
 		if n := a.lib.RenameLegacyExt(); n > 0 {
 			log.Printf("[library] renamed %d .zip files to .cbz", n)

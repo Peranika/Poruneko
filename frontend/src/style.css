@@ -1139,6 +1139,14 @@ button.chip.usertag:hover { background: rgba(90, 169, 255, 0.24); }
 .cond-tag.no { background: rgba(255, 93, 93, 0.12); color: var(--err); text-decoration: line-through; }
 .cond-range { display: inline-flex; align-items: center; gap: 6px; }
 .cond-range input { width: 5em; text-align: right; }
+/* settings: backups */
+.backup-auto { display: inline-flex; align-items: center; gap: 6px; }
+.backup-auto input, .backup-keep { width: 4em; text-align: right; }
+.backup-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.backup-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.backup-list li { display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 6px; font-size: 0.8571rem; }
+.backup-list li:hover { background: var(--bg-2); }
+.backup-list li .btn { margin-left: auto; }
 :root[data-touch] .mark-list .mark-remove { opacity: 1; }
 .video-time .video-rate { margin-left: 4px; font-size: 0.7857rem; color: var(--accent); }
 .video-time.looping { color: var(--accent); }

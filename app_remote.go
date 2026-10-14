@@ -23,6 +23,7 @@ var remoteDenied = []string{
 	"OpenFolder", "OpenIconsFolder", "OpenExternal", "OpenAttachment", "ClipboardText",
 	"SetFullscreen", "ToggleFullscreen", "WindowMinimise", "WindowToggleMaximise", "WindowClose",
 	"RemoteStatus", "SetRemotePassword", "SetRemoteEnabled", "RemoteSignOutAll",
+	"ChooseBackup", "OpenBackupFolder", "RestoreBackup",
 }
 
 // webHandler serves the screen, the API and the images over HTTP (remote access)

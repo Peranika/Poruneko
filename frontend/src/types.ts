@@ -508,6 +508,11 @@ export interface IconFile {
 }
 
 export interface Settings {
+  /** When backups are made by themselves ("" never), every how many days, how many are kept, with secrets or not */
+  backupAuto?: '' | 'start' | 'days'
+  backupDays?: number
+  backupKeep?: number
+  backupSecrets?: boolean
   /** The conditions saved on each tab of bookmarks (space -> conditions) */
   savedConds?: Record<string, SavedCond[]>
   /** How often each site's Favorites feed is checked (site -> settings) */
@@ -622,6 +627,14 @@ export interface FavoritesResult extends ListResult {
   names: FavoriteName[]
   /** How the site's feed stands, when the app keeps its Favorites as one */
   feed?: FeedStatus
+}
+
+/** A backup in the backups folder */
+export interface BackupInfo {
+  path: string
+  name: string
+  at: number
+  size: number
 }
 
 /** A named condition among the groups of a tab of bookmarks */

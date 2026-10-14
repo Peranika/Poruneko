@@ -25,6 +25,10 @@ export function ApplyFileNameFormat():Promise<number>;
 
 export function AttachmentURL(arg1:string,arg2:number):Promise<string>;
 
+export function BackupNow():Promise<main.BackupInfo>;
+
+export function Backups():Promise<Array<main.BackupInfo>>;
+
 export function BookmarkRange(arg1:model.RangeRequest):Promise<model.Bookmark>;
 
 export function Bookmarks():Promise<Array<model.Bookmark>>;
@@ -36,6 +40,8 @@ export function CandidateFromURL(arg1:string):Promise<model.CreatorCandidate>;
 export function ChangeDownloadChoice(arg1:string,arg2:boolean,arg3:Array<number>):Promise<void>;
 
 export function CheckUpdate():Promise<update.Release>;
+
+export function ChooseBackup(arg1:string):Promise<string>;
 
 export function ChooseSiteDir(arg1:string,arg2:string):Promise<string>;
 
@@ -81,6 +87,8 @@ export function MoveLocalDir(arg1:number,arg2:number):Promise<void>;
 
 export function OpenAttachment(arg1:string,arg2:number):Promise<void>;
 
+export function OpenBackupFolder():Promise<void>;
+
 export function OpenExternal(arg1:string):Promise<void>;
 
 export function OpenFolder(arg1:string):Promise<void>;
@@ -124,6 +132,8 @@ export function ResolveCreator(arg1:string):Promise<model.Bookmark>;
 export function RestartApp():Promise<void>;
 
 export function RestartHost():Promise<void>;
+
+export function RestoreBackup(arg1:string,arg2:boolean):Promise<void>;
 
 export function RestoreIgnoredArchives():Promise<number>;
 

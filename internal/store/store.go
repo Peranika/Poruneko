@@ -382,6 +382,15 @@ func normalizeSettings(v *model.Settings, libraryDir string) {
 	if !slices.Contains([]string{"top", "bottom", "left", "right"}, v.Viewer.VideoEdge) {
 		v.Viewer.VideoEdge = ""
 	}
+	if v.BackupAuto != "start" && v.BackupAuto != "days" {
+		v.BackupAuto = ""
+	}
+	if v.BackupDays < 1 {
+		v.BackupDays = 7
+	}
+	if v.BackupKeep < 1 {
+		v.BackupKeep = 5
+	}
 	if !slices.Contains([]string{"weak", "strong"}, v.Viewer.Moire) {
 		v.Viewer.Moire = ""
 	}

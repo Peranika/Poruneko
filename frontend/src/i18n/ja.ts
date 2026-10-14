@@ -965,6 +965,33 @@ export const ja = {
     signOutAll: 'すべてログアウト',
     signedOut: 'すべての端末をログアウトしました'
   },
+  backup: {
+    title: 'バックアップ',
+    auto: '自動バックアップ',
+    autoHint:
+      'データフォルダの backups に作ります。ブックマーク・シリーズ・既読・しおり・設定・履歴が入ります（作品のファイルは入りません）',
+    autoOff: 'しない（手動のみ）',
+    autoStart: '起動ごと',
+    autoDays: '日数ごと',
+    daysUnit: '日ごと',
+    keep: '残す個数',
+    keepHint: '超えると古いものから消します',
+    secrets: 'ログイン情報などの秘密の設定も含める',
+    secretsHint: 'オフのときは含めません。戻すときは、この PC の値がそのまま残ります',
+    actions: '操作',
+    now: '今すぐバックアップ',
+    openFolder: 'フォルダを開く',
+    fromFile: 'ファイルから戻す…',
+    chooseTitle: '戻すバックアップを選ぶ',
+    restore: '戻す',
+    restoreTitle: 'バックアップから戻す',
+    restoreHint:
+      '「置き換える」は今のブックマークなどをバックアップの内容に置き換えます。「足す」は今のものに無い作品などだけを加え、既読としおりは新しい方を残します。どちらでも、この PC の保存先フォルダの設定はそのままです',
+    add: '足す',
+    replace: '置き換える',
+    made: 'バックアップを作りました'
+  },
+
   update: {
     title: 'アップデート',
     available: 'Poruneko {version} が利用できます',

@@ -13,6 +13,7 @@ import { KeybindingSettings } from './KeybindingSettings'
 import { PredecodeSetting } from './PredecodeSetting'
 import { SlideCurveSetting } from './SlideCurveSetting'
 import { AndroidConnect } from './AndroidConnect'
+import { BackupSettings } from './BackupSettings'
 import { RemoteSettings } from './RemoteSettings'
 import { GestureSettings } from './GestureSettings'
 
@@ -349,6 +350,7 @@ const SECTIONS: [id: string, label: () => string][] = [
   ['downloads', () => t('settings.downloads')],
   ['localDirs', () => t('settings.localDirs')],
   ['remote', () => t('remote.title')],
+  ['backup', () => t('backup.title')],
   ['meta', () => t('settings.metaSources')],
   ['update', () => t('update.title')],
   ['plugins', () => t('settings.plugins')],
@@ -643,6 +645,7 @@ export function SettingsView() {
             <AndroidConnect />
 
             <RemoteSettings />
+            <BackupSettings />
 
             <section id="set-meta">
               <h3>{t('settings.metaSources')}</h3>

@@ -37,6 +37,7 @@ import type {
   FavoritesQuery,
   FavoritesResult,
   FeedStatus,
+  BackupInfo,
   WorkMarks,
   GalleryDetail,
   GallerySummary,
@@ -167,6 +168,13 @@ export const api = {
   startDownload: (key: string): Promise<void> => go.StartDownload(key),
   /** How far every work opened was read (key -> state) */
   readStates: (): Promise<Record<string, ReadState>> => go.ReadStates(),
+  /** The backups in the backups folder, newest first */
+  backups: (): Promise<BackupInfo[]> => go.Backups(),
+  backupNow: (): Promise<BackupInfo> => go.BackupNow(),
+  openBackupFolder: (): Promise<void> => go.OpenBackupFolder(),
+  /** Asks for a backup file ("" when cancelled) */
+  chooseBackup: (title: string): Promise<string> => go.ChooseBackup(title),
+  restoreBackup: (path: string, replace: boolean): Promise<void> => go.RestoreBackup(path, replace),
   /** The marks of every work with some (key -> marks) */
   allMarks: (): Promise<Record<string, WorkMarks>> => go.AllMarks(),
   setMark: (key: string, page: number, note: string): Promise<void> => go.SetMark(key, page, note),
