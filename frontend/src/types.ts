@@ -639,6 +639,8 @@ export interface FavoritesResult extends ListResult {
   names: FavoriteName[]
   /** How the site's feed stands, when the app keeps its Favorites as one */
   feed?: FeedStatus
+  /** Keys of the works listed that were found new when Favorites was opened (marked till looked at) */
+  fresh?: string[]
 }
 
 /** A backup in the backups folder */

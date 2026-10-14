@@ -59,6 +59,8 @@ export const en: Dict = {
     language: 'Language',
     pages: 'Pages',
     via: 'In the list',
+    otherVersion: 'Version bookmarked',
+    thisVersion: 'this one has {n}',
     date: 'Posted'
   },
 
@@ -470,7 +472,8 @@ export const en: Dict = {
   galleryItem: {
     bookmark: 'Bookmark',
     unbookmark: 'Remove bookmark',
-    bookmarked: 'Bookmarked'
+    bookmarked: 'Bookmarked',
+    otherVersion: 'Another version ({n} pages) is bookmarked'
   },
 
   tagPicker: {

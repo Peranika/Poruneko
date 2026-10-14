@@ -35,6 +35,9 @@ func (a *App) startFeed() {
 	f.OnChange = func(id model.SiteID, s model.FeedStatus) {
 		a.sh.emit("feed:changed", map[string]any{"site": id, "status": s})
 	}
+	f.Had = func(id model.SiteID, work string, g *model.GallerySummary) bool {
+		return a.had(a.bookmarkedVersions(), id, work, g)
+	}
 	a.feed = f
 	a.followFeeds()
 }
@@ -82,7 +85,13 @@ func (a *App) bookmarksChangedForFeed() {
 	if feedFollowTimer != nil {
 		feedFollowTimer.Stop()
 	}
-	feedFollowTimer = time.AfterFunc(3*time.Second, a.followFeeds)
+	feedFollowTimer = time.AfterFunc(3*time.Second, func() {
+		a.followFeeds()
+		// the works counted new leave out those bookmarked now
+		if a.feed != nil {
+			a.feed.Recount()
+		}
+	})
 }
 
 // FeedStatuses is how the feed of each site with one stands (site -> status), for the new works on its tab
@@ -116,11 +125,18 @@ func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedS
 	if err != nil {
 		return nil, err
 	}
+	var versions versionIndex
 	if q.HideBookmarked {
+		// the works bookmarked, and those another version of which is (by the info kept of them)
+		versions = a.bookmarkedVersions()
+		works, err := a.feed.Candidates(id, ids)
+		if err != nil {
+			return nil, err
+		}
 		kept := ids[:0:0]
-		for _, k := range ids {
-			if _, ok := a.st.Bookmark(model.MakeKey(id, k)); !ok {
-				kept = append(kept, k)
+		for _, w := range works {
+			if !a.had(versions, id, w.ID, w.Summary) {
+				kept = append(kept, w.ID)
 			}
 		}
 		ids = kept
@@ -135,6 +151,10 @@ func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedS
 		log.Printf("[favorites] %s (page %d): %v", id, page, err)
 		return nil, err
 	}
+	if versions != nil {
+		// the info of works read only now may tell other versions
+		items = a.withoutHad(versions, items)
+	}
 	res := &model.ListResult{Items: items, Failed: failed, Total: len(ids), Page: page, PerPage: feedPerPage}
 	if res.Failed == nil {
 		res.Failed = []string{}
@@ -142,7 +162,15 @@ func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedS
 	res.FilterPages(q.MinPages, q.MaxPages)
 	res.FilterStats(browseSpec(id), q.Filters, a.ownerValues(id, q.Filters, res.Items))
 	status := a.feed.Status(id)
-	return &model.FavoritesResult{ListResult: *res, Names: names, Feed: &status}, nil
+	out := &model.FavoritesResult{ListResult: *res, Names: names, Feed: &status}
+	ids = ids[:0:0]
+	for _, g := range res.Items {
+		ids = append(ids, g.ID)
+	}
+	for k := range a.feed.Fresh(id, ids) {
+		out.Fresh = append(out.Fresh, model.MakeKey(id, k))
+	}
+	return out, nil
 }
 
 // feedFilterCache keeps what the plugin's filters kept of the last lists (the same list and filters ask it once)

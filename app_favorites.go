@@ -170,6 +170,10 @@ func (a *App) Favorites(q model.FavoritesQuery) (*model.FavoritesResult, error) 
 		log.Printf("[favorites] %s (page %d): %v", p.ID(), q.Page, err)
 		return nil, err
 	}
+	if q.HideBookmarked {
+		// other versions of works bookmarked too
+		res.Items = a.withoutHad(a.bookmarkedVersions(), res.Items)
+	}
 	res.FilterPages(q.MinPages, q.MaxPages)
 	res.FilterStats(browseSpec(p.ID()), q.Filters, a.ownerValues(p.ID(), q.Filters, res.Items))
 	return &model.FavoritesResult{ListResult: *res, Names: names}, nil

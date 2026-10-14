@@ -39,10 +39,16 @@ type Feed struct {
 	Settings func() model.Settings
 	// OnChange is told a site's status when it changed (works found, creators taken in, a pause)
 	OnChange func(id model.SiteID, s model.FeedStatus)
+	// Had reports whether the user has a work found already: it or another version of it is bookmarked (g: its
+	// info, nil when not kept). Such works are not counted new
+	Had func(id model.SiteID, work string, g *model.GallerySummary) bool
 
 	ctx     context.Context
 	mu      sync.Mutex
 	runners map[model.SiteID]*runner
+	// freshSince is when Favorites was opened before the works found since then were seen: they are shown as
+	// fresh until Favorites is opened again with other works found
+	freshSince map[model.SiteID]int64
 }
 
 // Open opens (or makes) the feed's database at path
@@ -55,7 +61,7 @@ func Open(ctx context.Context, path string) (*Feed, error) {
 	if _, err := d.Exec(`UPDATE creators SET imported = 0 WHERE imported = 1 AND cursor = ''`); err != nil {
 		log.Printf("[feed] %v", err)
 	}
-	f := &Feed{db: d, ctx: ctx, runners: map[model.SiteID]*runner{}}
+	f := &Feed{db: d, ctx: ctx, runners: map[model.SiteID]*runner{}, freshSince: map[model.SiteID]int64{}}
 	go f.trimEvery(time.Hour)
 	return f, nil
 }
@@ -99,6 +105,18 @@ func (f *Feed) Stop(id model.SiteID) {
 // are off they go on for a while
 func (f *Feed) Opened(id model.SiteID, seen bool) {
 	if seen {
+		// the works new until now stay fresh while Favorites is shown again (till other works are found)
+		if seenAt, _, _, err := f.db.siteState(id); err == nil {
+			s, _ := f.db.status(id)
+			f.mu.Lock()
+			if _, ok := f.freshSince[id]; !ok || s.New > 0 {
+				f.freshSince[id] = seenAt
+				if s.New == 0 {
+					f.freshSince[id] = now()
+				}
+			}
+			f.mu.Unlock()
+		}
 		if err := f.db.setSeen(id, now()); err != nil {
 			log.Printf("[feed] %s: seen: %v", id, err)
 		}
@@ -139,6 +157,15 @@ func (f *Feed) Status(id model.SiteID) model.FeedStatus {
 	s, err := f.db.status(id)
 	if err != nil {
 		log.Printf("[feed] %s: status: %v", id, err)
+	}
+	if f.Had != nil && s.New > 0 {
+		if works, err := f.db.newWorks(id); err == nil {
+			for k, g := range works {
+				if f.Had(id, k, g) {
+					s.New--
+				}
+			}
+		}
 	}
 	f.mu.Lock()
 	r := f.runners[id]
@@ -210,6 +237,38 @@ func (f *Feed) Summaries(ctx context.Context, id model.SiteID, src site.FeedSour
 		}
 	}
 	return items, failed, nil
+}
+
+// Fresh are those of ids found new when Favorites was opened (to be marked till looked at)
+func (f *Feed) Fresh(id model.SiteID, ids []string) map[string]bool {
+	f.mu.Lock()
+	since, ok := f.freshSince[id]
+	f.mu.Unlock()
+	if !ok {
+		s, _, _, err := f.db.siteState(id)
+		if err != nil {
+			return nil
+		}
+		since = s
+	}
+	out, err := f.db.foundSince(id, ids, since)
+	if err != nil {
+		log.Printf("[feed] %s: fresh works: %v", id, err)
+	}
+	return out
+}
+
+// Recount tells every site's status again (what the user has changed: the works counted new)
+func (f *Feed) Recount() {
+	f.mu.Lock()
+	ids := make([]model.SiteID, 0, len(f.runners))
+	for id := range f.runners {
+		ids = append(ids, id)
+	}
+	f.mu.Unlock()
+	for _, id := range ids {
+		f.changed(id)
+	}
 }
 
 func (f *Feed) changed(id model.SiteID) {
@@ -425,8 +484,36 @@ func (r *runner) check(src site.FeedSource, c creator, all bool, pace string) {
 		r.allDone++
 		r.mu.Unlock()
 	}
+	if found > 0 && c.imported {
+		r.readNew(ctx, src)
+	}
 	if found > 0 || !c.imported || all {
 		r.f.changed(r.site)
+	}
+}
+
+// readNew reads the info of the works found new that have none kept (to tell the versions of works the user has)
+func (r *runner) readNew(ctx context.Context, src site.FeedSource) {
+	works, err := r.f.db.newWorks(r.site)
+	if err != nil {
+		return
+	}
+	var ids []string
+	for k, g := range works {
+		if g == nil {
+			ids = append(ids, k)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	res, err := src.Summaries(ctx, ids[:min(len(ids), 50)])
+	if err != nil {
+		log.Printf("[feed] %s: reading new works: %v", r.site, err)
+		return
+	}
+	if err := r.f.db.saveSummaries(r.site, res.Items); err != nil {
+		log.Printf("[feed] %s: keeping info: %v", r.site, err)
 	}
 }
 

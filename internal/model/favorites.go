@@ -47,6 +47,8 @@ type FavoritesResult struct {
 	Names []FavoriteName `json:"names"`
 	// Feed is how the site's feed stands, when the app keeps its Favorites as a feed (nil otherwise)
 	Feed *FeedStatus `json:"feed,omitempty"`
+	// Fresh are the keys of the works listed that were found new when Favorites was opened (marked till looked at)
+	Fresh []string `json:"fresh,omitempty"`
 }
 
 // FeedWork is a work of a creator's feed, as a site plugin gives it

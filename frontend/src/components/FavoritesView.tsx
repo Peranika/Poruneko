@@ -347,6 +347,7 @@ export function FavoritesView({
                   s={s}
                   layout={layout}
                   badge={<SeriesHint s={s} />}
+                  fresh={(r as FavoritesResult | undefined)?.fresh?.includes(s.key)}
                   onOpen={() => nav.go({ name: 'gallery', key: s.key, summary: s, from: listSource(resetKey, load, page, r, 'favorites') })}
                   onSearch={(token) => nav.go({ name: 'browse', q: searchQuery(token, filters, site) })}
                 />

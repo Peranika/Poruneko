@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import { isBookmarked, isFileKey, thumbUrl } from '../api'
 import { downloadCount, downloadFraction } from '../downloadProgress'
 import { downloadErrorText, t } from '../i18n'
@@ -8,15 +8,28 @@ import { nameRoute, tagToken, useApp } from '../state'
 import type { Bookmark, GallerySummary } from '../types'
 import { Icon } from './Icon'
 import { ReadBar, ReadLabel, useIsRead } from './ReadMark'
+import { bookmarkedVersion } from '../versions'
+
+// the fresh works looked at (hovered) in this session: no longer marked
+const lookedAt = new Set<string>()
 
 export function BookmarkButton({ s, large = false }: { s: GallerySummary; large?: boolean }) {
   const { bookmarks, toggleBookmark } = useApp()
   if (isFileKey(s.key)) return null // works in the local folders are not bookmarked
   const on = isBookmarked(bookmarks.get(s.key))
+  // another version of the work is bookmarked (uploaded again, or with pages added)
+  const other = on ? undefined : bookmarkedVersion(s, bookmarks)
   return (
     <button
-      className={`bookmark-btn ${on ? 'on' : ''} ${large ? 'large' : ''}`}
-      title={on ? t('galleryItem.unbookmark') : t('galleryItem.bookmark')}
+      className={`bookmark-btn ${on ? 'on' : ''} ${other ? 'other' : ''} ${large ? 'large' : ''}`}
+      title={
+        on
+          ? t('galleryItem.unbookmark')
+          : other
+            ? `${t('galleryItem.otherVersion', { n: other.summary.pageCount })}
+${t('galleryItem.bookmark')}`
+            : t('galleryItem.bookmark')
+      }
       onClick={(e) => {
         e.stopPropagation()
         void toggleBookmark(s)
@@ -89,11 +102,23 @@ interface Props {
   onSearch(token: string): void
   /** A small mark at the top left of the thumbnail (grid) or before the title (list) */
   badge?: ReactNode
+  /** Found new when the list was opened: framed until hovered */
+  fresh?: boolean
 }
 
 /** One work in a list (list view / grid view) */
-export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSearch, badge }: Props) {
+export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSearch, badge, fresh }: Props) {
   const { bookmarks, nav } = useApp()
+  const [looked, setLooked] = useState(() => lookedAt.has(s.key))
+  const isFresh = !!fresh && !looked
+  const freshProps = isFresh
+    ? {
+        onMouseEnter: () => {
+          lookedAt.add(s.key)
+          setLooked(true)
+        }
+      }
+    : {}
   const read = useIsRead(s.key)
   const b = bookmarks.get(s.key)
   // a name opens the plugin's screen for it if there is one (a user's posts...), otherwise a search
@@ -120,7 +145,13 @@ export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSear
 
   if (layout === 'grid') {
     return (
-      <div className={`card ${read ? 'is-read' : ''}`} onClick={onOpen} data-card={s.key} tabIndex={-1}>
+      <div
+        className={`card ${read ? 'is-read' : ''} ${isFresh ? 'fresh' : ''}`}
+        onClick={onOpen}
+        data-card={s.key}
+        tabIndex={-1}
+        {...freshProps}
+      >
         <div className="thumb">
           <img src={thumbUrl(s.key)} loading="lazy" alt="" />
           <span className="pages">
@@ -168,7 +199,13 @@ export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSear
   const femaleMale = s.tags.filter((t) => t.ns !== 'tag')
   const plain = s.tags.filter((t) => t.ns === 'tag')
   return (
-    <div className={`row ${read ? 'is-read' : ''}`} onClick={onOpen} data-card={s.key} tabIndex={-1}>
+    <div
+      className={`row ${read ? 'is-read' : ''} ${isFresh ? 'fresh' : ''}`}
+      onClick={onOpen}
+      data-card={s.key}
+      tabIndex={-1}
+      {...freshProps}
+    >
       <div className="thumb">
         <img src={thumbUrl(s.key)} loading="lazy" alt="" />
         <ReadBar k={s.key} />

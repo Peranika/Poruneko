@@ -762,6 +762,7 @@ export namespace model {
 	    more?: boolean;
 	    names: FavoriteName[];
 	    feed?: FeedStatus;
+	    fresh?: string[];
 	
 	    static createFrom(source: any = {}) {
 	        return new FavoritesResult(source);
@@ -778,6 +779,7 @@ export namespace model {
 	        this.more = source["more"];
 	        this.names = this.convertValues(source["names"], FavoriteName);
 	        this.feed = this.convertValues(source["feed"], FeedStatus);
+	        this.fresh = source["fresh"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

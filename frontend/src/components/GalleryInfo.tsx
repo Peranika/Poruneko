@@ -15,6 +15,7 @@ import { jumpToMark, removeMark, useMarks } from '../marks'
 import { BookmarkButton, RangeChip } from './GalleryItem'
 import { SiteNamePicker, type SiteNames } from './SiteNamePicker'
 import { Icon } from './Icon'
+import { bookmarkedVersion } from '../versions'
 import { TagEditor } from './TagEditor'
 import { ThumbEditor } from './ThumbEditor'
 
@@ -56,6 +57,8 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
   const b = bookmarks.get(galleryKey)
   const c = b?.creator
   const d = b?.download
+  // another version of the work bookmarked (none when this one is)
+  const otherVersion = s ? bookmarkedVersion(s, bookmarks) : undefined
   const [thumbEditing, setThumbEditing] = useState(false)
 
   // the work's page on its site ("" without one, e.g. local archives)
@@ -330,6 +333,18 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
         <dd>{s.pageCount}</dd>
         <dt>{t('meta.date')}</dt>
         <dd>{s.date.slice(0, 16)}</dd>
+        {/* another version of the work bookmarked (uploaded again, or with pages added) */}
+        {otherVersion && (
+          <>
+            <dt>{t('meta.otherVersion')}</dt>
+            <dd>
+              <button className="link" onClick={() => nav.go({ name: 'gallery', key: otherVersion.key, summary: otherVersion.summary })}>
+                {t('common.pages', { n: otherVersion.summary.pageCount })}
+                {otherVersion.summary.pageCount !== s.pageCount && ` (${t('meta.thisVersion', { n: s.pageCount })})`}
+              </button>
+            </dd>
+          </>
+        )}
         {/* how it came into the list it was opened from (reposted by, the post a reply answers) */}
         {summary?.via && (
           <>

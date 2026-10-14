@@ -60,6 +60,8 @@ export const ja = {
     language: '言語',
     pages: 'ページ',
     via: '一覧での由来',
+    otherVersion: 'ブックマーク済みの版',
+    thisVersion: 'この版は {n} ページ',
     date: '投稿日'
   },
 
@@ -471,7 +473,8 @@ export const ja = {
   galleryItem: {
     bookmark: 'ブックマーク',
     unbookmark: 'ブックマーク解除',
-    bookmarked: 'ブックマーク済'
+    bookmarked: 'ブックマーク済',
+    otherVersion: '別の版（{n} ページ）をブックマーク済み'
   },
 
   tagPicker: {

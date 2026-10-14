@@ -291,6 +291,53 @@ func (d *db) status(site model.SiteID) (model.FeedStatus, error) {
 	return s, err
 }
 
+// foundSince are those of ids found by a check after since
+func (d *db) foundSince(site model.SiteID, ids []string, since int64) (map[string]bool, error) {
+	list, _ := json.Marshal(ids)
+	rows, err := d.Query(`SELECT id FROM works WHERE site = ? AND found_at > ? AND id IN (SELECT value FROM json_each(?))`,
+		site, since, string(list))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
+// newWorks are the works found since Favorites was last opened, with their info when kept (nil when not)
+func (d *db) newWorks(site model.SiteID) (map[string]*model.GallerySummary, error) {
+	seenAt, _, _, err := d.siteState(site)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := d.Query(`SELECT id, summary FROM works WHERE site = ? AND found_at > ?`, site, seenAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]*model.GallerySummary{}
+	for rows.Next() {
+		var id string
+		var s sql.NullString
+		if err := rows.Scan(&id, &s); err != nil {
+			return nil, err
+		}
+		out[id] = nil
+		var g model.GallerySummary
+		if s.Valid && json.Unmarshal([]byte(s.String), &g) == nil {
+			out[id] = &g
+		}
+	}
+	return out, rows.Err()
+}
+
 // ---------------------------------------------------------------- Works
 
 // entry is a work of the feed in a list
