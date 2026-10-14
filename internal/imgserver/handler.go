@@ -165,6 +165,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	key := model.MakeKey(siteID, id)
 	ctx := r.Context()
+	// a page read ahead (?later): a site's limited hosts serve the pages being shown first
+	if r.URL.Query().Has("later") {
+		ctx = netx.Later(ctx)
+	}
 
 	switch kind {
 	case "img":

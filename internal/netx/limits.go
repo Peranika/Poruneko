@@ -28,7 +28,8 @@ type limiter struct {
 	slots chan struct{} // nil: no limit on requests under way
 
 	mu   sync.Mutex
-	next time.Time // when the next request may start
+	last time.Time // when the last request started
+	high int       // requests waiting that are not for later (requests for later let them go first)
 }
 
 var (
@@ -71,47 +72,84 @@ func limiterFor(raw string) *limiter {
 	return nil
 }
 
-// acquire waits until a request to url may start under its host's limit; release ends it (once)
+// laterKey marks a context of requests that may wait for the others (prefetches)
+type laterKey struct{}
+
+// Later is ctx for requests that let the others to the same limited hosts go first (pages read ahead)
+func Later(ctx context.Context) context.Context { return context.WithValue(ctx, laterKey{}, true) }
+
+func isLater(ctx context.Context) bool { v, _ := ctx.Value(laterKey{}).(bool); return v }
+
+// acquire waits until a request to url may start under its host's limit; release ends it (once). Nothing is booked
+// ahead: a request given up while waiting leaves no wait behind it. A request for later takes its place among those
+// under way only when its turn comes and one is free, and starts only while no other waits
 func acquire(ctx context.Context, raw string) (release func(), err error) {
 	l := limiterFor(raw)
 	if l == nil {
 		return func() {}, nil
 	}
-	if l.slots != nil {
-		select {
-		case l.slots <- struct{}{}:
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		}
-	}
+	later := isLater(ctx)
+	held := false // a place among those under way
 	var once sync.Once
 	release = func() {
 		once.Do(func() {
-			if l.slots != nil {
+			if held {
 				<-l.slots
 			}
 		})
 	}
-	if l.gap > 0 {
-		l.mu.Lock()
-		at := l.next
-		if now := time.Now(); at.Before(now) {
-			at = now
-		}
-		l.next = at.Add(l.gap)
-		l.mu.Unlock()
-		if wait := time.Until(at); wait > 0 {
-			t := time.NewTimer(wait)
+	if !later {
+		if l.slots != nil {
 			select {
-			case <-t.C:
+			case l.slots <- struct{}{}:
+				held = true
 			case <-ctx.Done():
-				t.Stop()
-				release()
 				return nil, ctx.Err()
 			}
 		}
+		if l.gap <= 0 {
+			return release, nil
+		}
+		l.mu.Lock()
+		l.high++
+		l.mu.Unlock()
+		defer func() {
+			l.mu.Lock()
+			l.high--
+			l.mu.Unlock()
+		}()
 	}
-	return release, nil
+	for {
+		l.mu.Lock()
+		wait := time.Until(l.last.Add(l.gap))
+		ready := wait <= 0 && (!later || l.high == 0)
+		if ready && later && l.slots != nil {
+			select {
+			case l.slots <- struct{}{}:
+				held = true
+			default:
+				ready = false // all places taken: look again
+			}
+		}
+		if ready {
+			if l.gap > 0 {
+				l.last = time.Now()
+			}
+			l.mu.Unlock()
+			return release, nil
+		}
+		l.mu.Unlock()
+		// another request may take the turn first: look again soon
+		wait = min(max(wait, 20*time.Millisecond), 200*time.Millisecond)
+		t := time.NewTimer(wait)
+		select {
+		case <-t.C:
+		case <-ctx.Done():
+			t.Stop()
+			release()
+			return nil, ctx.Err()
+		}
+	}
 }
 
 // Do sends a request whose body the caller reads as it comes (a stream), keeping its host's limit until the body is

@@ -290,6 +290,12 @@ export const imageUrl = (key: string, index: number): string => {
   return `/poru/img/${site}/${encodeURIComponent(id)}/${index}`
 }
 
+/**
+ * A page read ahead: a site that limits its requests serves the pages being shown first (the app keeps what was
+ * read, so showing it later does not fetch it again)
+ */
+export const laterImageUrl = (key: string, index: number): string => imageUrl(key, index) + '?later=1'
+
 /** Video page URL: a video of a site is fetched to a temporary file and played from it as it comes */
 export const videoUrl = (key: string, index: number): string => `${imageUrl(key, index)}?video=1`
 

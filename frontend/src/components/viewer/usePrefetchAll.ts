@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { imageUrl } from '../../api'
+import { laterImageUrl } from '../../api'
 
 const PREFETCH_CONCURRENCY = 3
 
@@ -46,7 +46,7 @@ export function usePrefetchAll(galleryKey: string, total: number, page: number, 
           setCount(s.loaded.size)
           pump.current()
         }
-        im.src = imageUrl(galleryKey, i)
+        im.src = laterImageUrl(galleryKey, i)
       }
     }
     pump.current()

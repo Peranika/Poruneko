@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { imageUrl } from '../../api'
+import { laterImageUrl } from '../../api'
 import type { PageInfo } from '../../types'
 
 /*
@@ -63,7 +63,7 @@ export function usePredecode(galleryKey: string, total: number, shown: number[],
       if (map.has(i)) continue
       const im = new Image()
       im.decoding = 'async'
-      im.src = imageUrl(galleryKey, i)
+      im.src = laterImageUrl(galleryKey, i)
       im.decode().catch(() => map.delete(i)) // on failure, retry next time
       map.set(i, im)
     }
