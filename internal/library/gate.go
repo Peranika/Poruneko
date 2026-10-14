@@ -118,11 +118,13 @@ func (g *gate) release(pr Priority) {
 // pendingFetch is a page being fetched. The fetch is canceled once all waiting callers are gone.
 type pendingFetch struct {
 	waiters int
-	cancel  context.CancelFunc
-	done    chan struct{}
-	body    []byte
-	ext     string
-	err     error
+	// shown: the waiters not for later (what the viewer shows); the fetch is for later while there are none
+	shown  int
+	cancel context.CancelFunc
+	done   chan struct{}
+	body   []byte
+	ext    string
+	err    error
 }
 
 // FetchPage fetches a page image from the site (concurrent fetches of the same page are merged).
@@ -138,6 +140,11 @@ func (l *Library) FetchPage(ctx context.Context, p site.Provider, id string, ind
 		// data ends by itself (netx), and one nobody waits for any more is cancelled
 		fctx, cancel := context.WithCancel(context.Background())
 		pf = &pendingFetch{cancel: cancel, done: make(chan struct{})}
+		fctx = netx.LaterWhile(fctx, func() bool {
+			l.pmu.Lock()
+			defer l.pmu.Unlock()
+			return pf.shown == 0
+		})
 		l.pending[key] = pf
 		go func() {
 			defer cancel()
@@ -157,6 +164,10 @@ func (l *Library) FetchPage(ctx context.Context, p site.Provider, id string, ind
 		}()
 	}
 	pf.waiters++
+	shown := !netx.IsLater(ctx)
+	if shown {
+		pf.shown++
+	}
 	l.pmu.Unlock()
 
 	select {
@@ -165,6 +176,9 @@ func (l *Library) FetchPage(ctx context.Context, p site.Provider, id string, ind
 	case <-ctx.Done():
 		l.pmu.Lock()
 		pf.waiters--
+		if shown {
+			pf.shown--
+		}
 		if pf.waiters == 0 {
 			pf.cancel()
 			// a canceled fetch is not reused by the next call

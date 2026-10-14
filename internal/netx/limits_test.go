@@ -119,3 +119,36 @@ func TestHostLimitLaterLeavesPlaces(t *testing.T) {
 	}
 	r()
 }
+
+// requests for later never take the last place among those under way: one shown starts while they all run
+func TestHostLimitLaterLeavesOnePlaceAndMayBecomeShown(t *testing.T) {
+	AddHostLimit(HostLimit{Hosts: []string{"shown.example"}, Active: 3})
+	later := Later(context.Background())
+	var releases []func()
+	for i := 0; i < 2; i++ {
+		r, err := acquire(later, "https://shown.example/a")
+		if err != nil {
+			t.Fatal(err)
+		}
+		releases = append(releases, r)
+	}
+	// a third for later waits: the last place is left
+	ctx, cancel := context.WithTimeout(later, 150*time.Millisecond)
+	defer cancel()
+	if _, err := acquire(ctx, "https://shown.example/a"); err == nil {
+		t.Fatal("a request for later took the last place")
+	}
+	// one that turns shown as it waits takes it
+	var shown atomic.Bool
+	ctx2, cancel2 := context.WithTimeout(LaterWhile(context.Background(), func() bool { return !shown.Load() }), time.Second)
+	defer cancel2()
+	time.AfterFunc(100*time.Millisecond, func() { shown.Store(true) })
+	r, err := acquire(ctx2, "https://shown.example/a")
+	if err != nil {
+		t.Fatal("a request become shown did not start:", err)
+	}
+	r()
+	for _, r := range releases {
+		r()
+	}
+}

@@ -83,31 +83,34 @@ func hostOf(raw string) string {
 	return raw
 }
 
-// laterKey marks a context of requests that may wait for the others (prefetches)
+// laterKey marks a context of requests that may wait for the others (prefetches): a func telling whether they still
+// may (a fetch shared by several callers is for later only while all of them are)
 type laterKey struct{}
 
 // Later is ctx for requests that let the others to the same limited hosts go first (pages read ahead)
-func Later(ctx context.Context) context.Context { return context.WithValue(ctx, laterKey{}, true) }
+func Later(ctx context.Context) context.Context { return LaterWhile(ctx, func() bool { return true }) }
 
-func isLater(ctx context.Context) bool { v, _ := ctx.Value(laterKey{}).(bool); return v }
+// LaterWhile is ctx for requests that are for later while still says so (asked again as they wait)
+func LaterWhile(ctx context.Context, still func() bool) context.Context {
+	return context.WithValue(ctx, laterKey{}, still)
+}
+
+// IsLater reports whether requests with ctx are for later now
+func IsLater(ctx context.Context) bool {
+	still, _ := ctx.Value(laterKey{}).(func() bool)
+	return still != nil && still()
+}
 
 // acquire waits until a request to url may start under its host's limit; release ends it (once). Nothing is booked
-// ahead: a request given up while waiting leaves no wait behind it. A request for later takes its place among those
-// under way only when its turn comes and one is free, and starts only while no other waits
+// ahead: a request given up while waiting leaves no wait behind it. A request for later starts only while no other
+// waits, and leaves one place among those under way to the others (so what is read ahead, however slow, never keeps
+// out what is shown); it may become one not for later as it waits
 func acquire(ctx context.Context, raw string) (release func(), err error) {
 	l := limiterFor(raw)
 	if l == nil {
 		return func() {}, nil
 	}
-	later := isLater(ctx)
 	held := false // a place among those under way
-	// a long wait is logged (when it ends or is given up), to tell a slow server from a limit kept
-	start := time.Now()
-	defer func() {
-		if d := time.Since(start); d >= slowWait {
-			log.Printf("[net] waited %s for the limit on %s (later: %v, given up: %v)", d.Round(time.Second/10), hostOf(raw), later, err != nil)
-		}
-	}()
 	var once sync.Once
 	release = func() {
 		once.Do(func() {
@@ -116,37 +119,47 @@ func acquire(ctx context.Context, raw string) (release func(), err error) {
 			}
 		})
 	}
-	if !later {
-		if l.slots != nil {
-			select {
-			case l.slots <- struct{}{}:
-				held = true
-			case <-ctx.Done():
-				return nil, ctx.Err()
-			}
+	// a long wait is logged (when it ends or is given up), to tell a slow server from a limit kept
+	start := time.Now()
+	later := IsLater(ctx)
+	defer func() {
+		if d := time.Since(start); d >= slowWait {
+			log.Printf("[net] waited %s for the limit on %s (later: %v, given up: %v)", d.Round(time.Second/10), hostOf(raw), later, err != nil)
 		}
-		if l.gap <= 0 {
-			return release, nil
-		}
-		l.mu.Lock()
-		l.high++
-		l.mu.Unlock()
-		defer func() {
+	}()
+	counted := false // among the requests waiting that are not for later
+	defer func() {
+		if counted {
 			l.mu.Lock()
 			l.high--
 			l.mu.Unlock()
-		}()
-	}
+		}
+	}()
 	for {
+		later = IsLater(ctx)
 		l.mu.Lock()
-		wait := time.Until(l.last.Add(l.gap))
+		if !later && !counted {
+			l.high++
+			counted = true
+		} else if later && counted {
+			l.high--
+			counted = false
+		}
+		var wait time.Duration
+		if l.gap > 0 {
+			wait = time.Until(l.last.Add(l.gap))
+		}
 		ready := wait <= 0 && (!later || l.high == 0)
-		if ready && later && l.slots != nil {
-			select {
-			case l.slots <- struct{}{}:
-				held = true
-			default:
-				ready = false // all places taken: look again
+		if ready && l.slots != nil {
+			if later && cap(l.slots) > 1 && len(l.slots) >= cap(l.slots)-1 {
+				ready = false // the last place is left to the others
+			} else {
+				select {
+				case l.slots <- struct{}{}:
+					held = true
+				default:
+					ready = false // all places taken: look again
+				}
 			}
 		}
 		if ready {
