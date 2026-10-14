@@ -3,6 +3,7 @@ package netx
 import (
 	"context"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -72,6 +73,16 @@ func limiterFor(raw string) *limiter {
 	return nil
 }
 
+// slowWait is how long a wait for a limit is before it is logged
+const slowWait = 5 * time.Second
+
+func hostOf(raw string) string {
+	if u, err := url.Parse(raw); err == nil {
+		return u.Host
+	}
+	return raw
+}
+
 // laterKey marks a context of requests that may wait for the others (prefetches)
 type laterKey struct{}
 
@@ -90,6 +101,13 @@ func acquire(ctx context.Context, raw string) (release func(), err error) {
 	}
 	later := isLater(ctx)
 	held := false // a place among those under way
+	// a long wait is logged (when it ends or is given up), to tell a slow server from a limit kept
+	start := time.Now()
+	defer func() {
+		if d := time.Since(start); d >= slowWait {
+			log.Printf("[net] waited %s for the limit on %s (later: %v, given up: %v)", d.Round(time.Second/10), hostOf(raw), later, err != nil)
+		}
+	}()
 	var once sync.Once
 	release = func() {
 		once.Do(func() {

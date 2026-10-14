@@ -323,7 +323,12 @@ func (h *Handler) remoteImage(ctx context.Context, w http.ResponseWriter, r *htt
 	if r.URL.Query().Has("video") {
 		return h.remoteVideo(ctx, w, r, p, key, id, index)
 	}
+	start := time.Now()
 	body, ext, err := h.lib.FetchPage(ctx, p, id, index, library.Foreground)
+	// a page that takes long is logged, to tell where a viewer waits
+	if d := time.Since(start); d >= slowPage {
+		log.Printf("[img] %s/%d took %s (%d KB, err: %v)", key, index, d.Round(time.Second/10), len(body)>>10, err)
+	}
 	if err != nil {
 		return err
 	}
@@ -339,6 +344,9 @@ func (h *Handler) remoteImage(ctx context.Context, w http.ResponseWriter, r *htt
 	writeImage(w, r, body, ext)
 	return nil
 }
+
+// slowPage is how long fetching a page takes before it is logged
+const slowPage = 10 * time.Second
 
 // remoteVideo plays a video page from the site: fetched to a temporary file as it is played (not into memory, once
 // for all the player's range requests) and kept with the work once all of it is there, if it is bookmarked
