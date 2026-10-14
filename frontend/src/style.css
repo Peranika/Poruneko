@@ -548,6 +548,9 @@ select { cursor: pointer; }
 .settings-inner h2 { margin: 0 0 16px; }
 .settings-inner section { background: var(--bg-1); border: 1px solid var(--line); border-radius: 12px; padding: 6px 18px 12px; margin-bottom: 16px; }
 .settings-inner h3 { font-size: 0.9286rem; color: var(--text-3); margin: 12px 0 6px; font-weight: 600; }
+/* a part of a section (its own heading, or a section inside one): smaller, with space above */
+.settings-inner h4, .settings-inner section section > h3 { font-size: 0.8571rem; color: var(--text-3); margin: 16px 0 4px; font-weight: 600; padding-left: 8px; border-left: 2px solid var(--line); }
+.settings-nav button.sub { padding-left: 20px; font-size: 0.8571rem; }
 .row-setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .row-setting:last-child { border-bottom: 0; }
 .row-setting > span:first-child { display: flex; flex-direction: column; gap: 2px; }
