@@ -62,7 +62,7 @@ export function ViewerBar(props: Props) {
     </button>
   )
   return (
-    <div ref={props.barRef} className="viewer-bar" onMouseEnter={props.onMouseEnter}>
+    <div ref={props.barRef} className="viewer-bar" onMouseEnter={props.onMouseEnter} onMouseOver={fitPop} onFocus={fitPop}>
       {/* left: things to do while reading | center: where you are | right: how pages are shown, bookmarks, the bar and the window */}
       <SlideshowControl
         settings={settings}
@@ -275,4 +275,33 @@ function DisplayControl({
       </div>
     </div>
   )
+}
+
+/** How far a popup keeps from the window's edges (px) */
+const POP_MARGIN = 8
+
+/**
+ * Keeps the popup of the toolbar button being hovered (or focused) inside the window: one that would stick out on
+ * the left or right is moved in, and one taller than the room above the toolbar gets a scroll bar
+ */
+function fitPop(e: React.SyntheticEvent) {
+  const ctl = (e.target as HTMLElement).closest<HTMLElement>('.bar-pop-ctl')
+  const pop = ctl?.querySelector<HTMLElement>(':scope > .bar-pop')
+  if (!ctl || !pop) return
+  // measured once it is shown (the hover shows it)
+  requestAnimationFrame(() => {
+    pop.style.translate = ''
+    pop.style.maxHeight = ''
+    pop.style.overflowY = ''
+    const r = pop.getBoundingClientRect()
+    if (r.width === 0) return
+    const vw = document.documentElement.clientWidth
+    const dx = r.left < POP_MARGIN ? POP_MARGIN - r.left : r.right > vw - POP_MARGIN ? vw - POP_MARGIN - r.right : 0
+    if (dx) pop.style.translate = `${Math.round(dx)}px 0`
+    const room = ctl.getBoundingClientRect().top - POP_MARGIN * 2
+    if (r.height > room) {
+      pop.style.maxHeight = `${Math.max(120, room)}px`
+      pop.style.overflowY = 'auto'
+    }
+  })
 }
