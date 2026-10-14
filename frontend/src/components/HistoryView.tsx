@@ -8,7 +8,8 @@ import { useCardKeyNav } from '../useCardKeyNav'
 import { listSource } from '../workSequence'
 import { GalleryItem } from './GalleryItem'
 import { Icon } from './Icon'
-import { LayoutToggle, ThumbSizeSlider, thumbSizeStyle, useListLayout, useThumbSize } from './ListControls'
+import { HideReadToggle, LayoutToggle, ThumbSizeSlider, thumbSizeStyle, useHideRead, useListLayout, useThumbSize } from './ListControls'
+import { isRead, useReadStates } from '../reads'
 import { FiltersToggle, ViewTop } from './ViewTop'
 
 /** Icon and description of where a work was opened from */
@@ -38,15 +39,19 @@ export function HistoryView() {
   useEffect(reload, [reload])
 
   // narrow by title (including the user's title of bookmarks) and artist / group names
+  // works read to their end can be left out, as in the other lists
+  const [hideRead, setHideRead] = useHideRead('history')
+  const reads = useReadStates()
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase()
-    if (!entries || !q) return entries ?? []
-    return entries.filter((e) => {
+    const list = (entries ?? []).filter((e) => !hideRead || !isRead(reads, e.key))
+    if (!q) return list
+    return list.filter((e) => {
       const b = bookmarks.get(e.key)
       const text = [b ? bookmarkTitle(b) : '', displayTitle(e.summary), e.summary.title, ...e.summary.artists, ...e.summary.groups]
       return text.some((x) => x.toLowerCase().includes(q))
     })
-  }, [entries, filter, bookmarks])
+  }, [entries, filter, bookmarks, hideRead, reads])
 
   // next / previous work on the gallery page follows the history order shown
   const asList = (): ListResult => ({
@@ -92,6 +97,7 @@ export function HistoryView() {
           >
             <Icon name="trash" size={14} /> {t('history.clear')}
           </button>
+          <HideReadToggle value={hideRead} onChange={setHideRead} />
           <ThumbSizeSlider value={thumbSize} onChange={setThumbSize} />
           <LayoutToggle value={layout} onChange={setLayout} />
         </div>

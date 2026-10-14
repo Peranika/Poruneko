@@ -517,8 +517,8 @@ export function BookmarksView({
                     </label>
                   </div>
                 </div>
+                {/* the parts every list has at its right end: read works, the order, the thumbnails' size */}
                 <HideReadToggle value={hideRead} onChange={setHideRead} />
-                {thumbSlider}
                 <select
                   value={sort}
                   onChange={(e) => {
@@ -533,6 +533,7 @@ export function BookmarksView({
                     </option>
                   ))}
                 </select>
+                {thumbSlider}
               </div>
             </ViewTop>
             <div className="scroll" ref={gridScroll}>
