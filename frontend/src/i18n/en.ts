@@ -450,6 +450,7 @@ export const en: Dict = {
       display: 'Display',
       bookmark: 'Bookmarks',
       slideshow: 'Slideshow',
+      video: 'Video',
       global: 'Whole app'
     },
     moved: 'Moved {combo} from "{action}"',
@@ -485,6 +486,10 @@ export const en: Dict = {
       slideshow: 'Start / stop the slideshow',
       slideSlower: 'Slideshow: 1 second longer per page',
       slideFaster: 'Slideshow: 1 second shorter per page',
+      seekForward: 'Video: go on (the seconds set)',
+      seekBack: 'Video: go back (the seconds set)',
+      videoFaster: 'Video: play faster',
+      videoSlower: 'Video: play slower',
       back: 'Back to the previous screen',
       forward: 'Forward to the next screen'
     }
@@ -813,6 +818,19 @@ export const en: Dict = {
     slideAuto:
       'Adjust the time to each page (beta): busy pages (many lines and text) longer and sparse ones shorter (the set seconds are for a typical view; a page shown alone in spread mode gets about half)',
     timeLeft: 'Time left (click the chosen place again to turn it off)',
+    videoRate: 'Speed',
+    videoSeek: 'Skipping',
+    videoSeekForward: 'On by',
+    videoSeekBack: 'Back by',
+    videoSecs: 's',
+    videoPageKeys: 'While a video is shown, the page keys skip in it',
+    videoPageKeysTitle:
+      '→ and "next" keys go on, ← and "previous" keys go back (at the end or start they turn the page). Space plays / pauses',
+    videoLoop: 'A-B repeat',
+    videoLoopA: 'A here',
+    videoLoopB: 'B here',
+    videoLoopClear: 'Clear',
+    videoLoopTitle: 'Plays from A to B over and over (cleared when the video closes)',
     videoTimeLeft: "The video's time left (out of the slideshow; choose the chosen place again to turn it off)",
     videoTimeFormat: 'How the clock is written',
     videoTimeSecs: 'Seconds',

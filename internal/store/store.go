@@ -359,6 +359,15 @@ func normalizeSettings(v *model.Settings, libraryDir string) {
 	if !slices.Contains([]string{"off", "tl", "tr", "bl", "br"}, v.Viewer.VideoClock) {
 		v.Viewer.VideoClock = "bl"
 	}
+	for _, s := range []*int{&v.Viewer.VideoSeekForward, &v.Viewer.VideoSeekBack} {
+		if *s < 1 {
+			*s = 10
+		}
+		*s = min(*s, 600)
+	}
+	if v.Viewer.VideoRate < 0.25 || v.Viewer.VideoRate > 4 {
+		v.Viewer.VideoRate = 1
+	}
 	if v.Viewer.VideoClockFormat != "mmss" {
 		v.Viewer.VideoClockFormat = ""
 	}

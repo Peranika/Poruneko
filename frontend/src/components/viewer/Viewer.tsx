@@ -16,7 +16,7 @@ import { useSize } from './useSize'
 import { useWheelPaging } from './useWheelPaging'
 import { EdgeWorkCard, useEdgeWork, type EdgeWorkSource } from './EdgeWork'
 import { SlideProgress, SlideTimer, type SlideTimerState } from './Slideshow'
-import { VideoTimeLeft } from './VideoControls'
+import { nextRate, VideoTimeLeft } from './VideoControls'
 import { ViewerBar } from './ViewerBar'
 import { pageFactor, viewFactor } from './pageComplexity'
 import { pageFiltersOf, preparePage } from './pageFilters'
@@ -349,6 +349,8 @@ export function Viewer(props: Props) {
   const prefetched = usePrefetchAll(galleryKey, pages.length, page, videos)
 
   // ---------------------------------------------------------------- Controls
+  // the video shown and the settings now, for the keys (set where the video is known, below)
+  const live = useRef<{ video: MediaLike | null; settings: ViewerSettings }>({ video: null, settings })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e)) return
@@ -371,6 +373,27 @@ export function Viewer(props: Props) {
     }
     // does an action of a key or a gesture (false when the viewer leaves it to the app or there is nothing to do)
     const act = (action: GestureAction, combo: string | null): boolean => {
+      const { video, settings: set } = live.current
+      // a video's own keys, and (as the settings allow) the page keys skipping in it: Space plays / pauses, and at
+      // its end or start the page keys turn the page
+      if (video) {
+        const on = set.videoSeekForward || 10
+        const back = set.videoSeekBack || 10
+        if (action === 'seekForward') return (seekVideo(video, on, false), true)
+        if (action === 'seekBack') return (seekVideo(video, -back, false), true)
+        if (action === 'videoFaster' || action === 'videoSlower') {
+          onSettings({ videoRate: nextRate(set.videoRate || 1, action === 'videoFaster' ? 1 : -1) })
+          return true
+        }
+        if (set.videoPageKeys && mode !== 'scroll') {
+          if (combo === 'Space') {
+            void (video.paused ? video.play().catch(() => {}) : video.pause())
+            return true
+          }
+          if ((action === 'pageRight' || action === 'next') && seekVideo(video, on, true)) return true
+          if ((action === 'pageLeft' || action === 'prev') && seekVideo(video, -back, true)) return true
+        }
+      }
       const stage = stageRef.current
       const canScrollDown = !!stage && stage.scrollTop + stage.clientHeight < stage.scrollHeight - 2
       const canScrollUp = !!stage && stage.scrollTop > 2
@@ -722,6 +745,7 @@ export function Viewer(props: Props) {
     () => (shownVideo === undefined ? null : (videoEls.current.get(shownVideo) ?? null)),
     [shownVideo, videoTick] // eslint-disable-line react-hooks/exhaustive-deps
   )
+  live.current = { video: activeVideo, settings }
   // the hold ends when the video shown changes or plays by other means (the toolbar's button, a key)
   useEffect(() => {
     setPauseHold(false)
@@ -864,4 +888,15 @@ export function Viewer(props: Props) {
       )}
     </div>
   )
+}
+
+/**
+ * Skips a video by sec (back when negative). atEdges: at its end (going on) or start (going back) it does nothing and
+ * says so (false), so the key turns the page instead
+ */
+function seekVideo(v: MediaLike, sec: number, atEdges: boolean): boolean {
+  const d = Number.isFinite(v.duration) ? v.duration : 0
+  if (atEdges && ((sec > 0 && d > 0 && v.currentTime >= d - 0.5) || (sec < 0 && v.currentTime <= 0.5))) return false
+  v.currentTime = Math.min(Math.max(0, v.currentTime + sec), d > 0 ? d - 0.05 : v.currentTime + sec)
+  return true
 }

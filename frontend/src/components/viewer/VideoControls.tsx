@@ -40,9 +40,27 @@ export function VideoControls({
       for (const e of events) video.removeEventListener(e, update)
     }
   }, [video])
+  // the speed chosen (a video's own; an animation keeps its times)
+  const rate = settings.videoRate || 1
+  useEffect(() => {
+    if (video.playbackRate !== undefined) video.playbackRate = rate
+  }, [video, rate])
+  // A-B repeat: from a to b over and over (forgotten with the video)
+  const [loop, setLoop] = useState<{ a?: number; b?: number }>({})
+  useEffect(() => setLoop({}), [video])
+  useEffect(() => {
+    const { a, b } = loop
+    if (a === undefined || b === undefined || b <= a) return
+    const check = () => {
+      if (video.currentTime >= b || video.currentTime < a - 1) video.currentTime = a
+    }
+    video.addEventListener('timeupdate', check)
+    return () => video.removeEventListener('timeupdate', check)
+  }, [video, loop])
   const duration = Number.isFinite(video.duration) ? video.duration : 0
   const at = dragging ?? video.currentTime
   const toggle = () => void (video.paused ? video.play().catch(() => {}) : video.pause())
+  const looping = loop.a !== undefined && loop.b !== undefined && loop.b > loop.a
   return (
     <div className="video-controls">
       <button className="icon-btn" onClick={toggle} title={video.paused ? t('viewer.videoPlay') : t('viewer.videoPause')}>
@@ -50,10 +68,60 @@ export function VideoControls({
       </button>
       {/* where it is, with where its time left is shown on hover */}
       <div className="bar-pop-ctl">
-        <span className="video-time" tabIndex={0}>
+        <span className={`video-time ${looping ? 'looping' : ''}`} tabIndex={0}>
           {clock(at)} / {clock(duration)}
+          {rate !== 1 && <small className="video-rate">×{rate}</small>}
         </span>
         <div className="bar-pop video-pop">
+          {video.playbackRate !== undefined && (
+            <div className="pop-group">
+              <span className="pop-label">{t('viewer.videoRate')}</span>
+              <div className="seg full">
+                {VIDEO_RATES.map((r) => (
+                  <button key={r} className={rate === r ? 'active' : ''} onClick={() => onSettings({ videoRate: r })}>
+                    ×{r}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="pop-group">
+            <span className="pop-label">{t('viewer.videoSeek')}</span>
+            <div className="bar-pop-row">
+              <SecondsInput
+                label={t('viewer.videoSeekBack')}
+                value={settings.videoSeekBack || 10}
+                onChange={(n) => onSettings({ videoSeekBack: n })}
+              />
+              <SecondsInput
+                label={t('viewer.videoSeekForward')}
+                value={settings.videoSeekForward || 10}
+                onChange={(n) => onSettings({ videoSeekForward: n })}
+              />
+            </div>
+            <label className="check" title={t('viewer.videoPageKeysTitle')}>
+              <input type="checkbox" checked={!!settings.videoPageKeys} onChange={(e) => onSettings({ videoPageKeys: e.target.checked })} />
+              {t('viewer.videoPageKeys')}
+            </label>
+          </div>
+          <div className="pop-group" title={t('viewer.videoLoopTitle')}>
+            <span className="pop-label">
+              {t('viewer.videoLoop')}
+              {loop.a !== undefined && ` A ${clock(loop.a)}`}
+              {loop.b !== undefined && ` – B ${clock(loop.b)}`}
+            </span>
+            <div className="seg full">
+              <button className={loop.a !== undefined ? 'active' : ''} onClick={() => setLoop((l) => ({ ...l, a: video.currentTime }))}>
+                {t('viewer.videoLoopA')}
+              </button>
+              <button className={loop.b !== undefined ? 'active' : ''} onClick={() => setLoop((l) => ({ ...l, b: video.currentTime }))}>
+                {t('viewer.videoLoopB')}
+              </button>
+              <button disabled={loop.a === undefined && loop.b === undefined} onClick={() => setLoop({})}>
+                {t('viewer.videoLoopClear')}
+              </button>
+            </div>
+          </div>
           <TimeLeftPicker
             label={t('viewer.videoTimeLeft')}
             places={videoPlaces(settings)}
@@ -191,5 +259,37 @@ export function VideoTimeLeft({ video, settings, showClock }: { video: MediaLike
         </div>
       )}
     </>
+  )
+}
+
+/** The speeds videos can play at */
+export const VIDEO_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2]
+
+/** The next speed up (dir 1) or down (-1) from rate */
+export function nextRate(rate: number, dir: 1 | -1): number {
+  const i = VIDEO_RATES.findIndex((r) => r >= rate)
+  const at = i < 0 ? VIDEO_RATES.length - 1 : i
+  return VIDEO_RATES[Math.min(VIDEO_RATES.length - 1, Math.max(0, at + dir))]
+}
+
+/** A number of seconds (1 to 600), kept when it is a whole number */
+function SecondsInput({ label, value, onChange }: { label: string; value: number; onChange(n: number): void }) {
+  const [text, setText] = useState(String(value))
+  useEffect(() => setText(String(value)), [value])
+  return (
+    <label className="video-secs">
+      {label}
+      <input
+        inputMode="numeric"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          const n = Math.floor(Number(e.target.value))
+          if (n >= 1 && n <= 600) onChange(n)
+        }}
+        onBlur={() => setText(String(value))}
+      />
+      {t('viewer.videoSecs')}
+    </label>
   )
 }

@@ -20,10 +20,14 @@ export type ActionId =
   | 'slideshow'
   | 'slideSlower'
   | 'slideFaster'
+  | 'seekForward'
+  | 'seekBack'
+  | 'videoFaster'
+  | 'videoSlower'
   | 'back'
   | 'forward'
 
-export type ActionGroup = 'page' | 'display' | 'bookmark' | 'slideshow' | 'global'
+export type ActionGroup = 'page' | 'display' | 'bookmark' | 'slideshow' | 'video' | 'global'
 
 export interface ActionDef {
   id: ActionId
@@ -52,6 +56,10 @@ export const ACTIONS: ActionDef[] = [
   { id: 'slideshow', label: t('keys.actions.slideshow'), group: 'slideshow', defaults: ['P'] },
   { id: 'slideSlower', label: t('keys.actions.slideSlower'), group: 'slideshow', defaults: ['.'] },
   { id: 'slideFaster', label: t('keys.actions.slideFaster'), group: 'slideshow', defaults: [','] },
+  { id: 'seekForward', label: t('keys.actions.seekForward'), group: 'video', defaults: ['Shift+ArrowRight'] },
+  { id: 'seekBack', label: t('keys.actions.seekBack'), group: 'video', defaults: ['Shift+ArrowLeft'] },
+  { id: 'videoFaster', label: t('keys.actions.videoFaster'), group: 'video', defaults: [] },
+  { id: 'videoSlower', label: t('keys.actions.videoSlower'), group: 'video', defaults: [] },
   { id: 'back', label: t('keys.actions.back'), group: 'global', defaults: ['Alt+ArrowLeft', 'MouseBack'] },
   { id: 'forward', label: t('keys.actions.forward'), group: 'global', defaults: ['Alt+ArrowRight', 'MouseForward'] }
 ]

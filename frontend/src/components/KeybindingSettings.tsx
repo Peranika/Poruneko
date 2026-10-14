@@ -12,7 +12,8 @@ const SECTIONS: { title: string; groups: { id: ActionGroup; label: string }[] }[
       { id: 'page', label: t('keys.groups.page') },
       { id: 'display', label: t('keys.groups.display') },
       { id: 'bookmark', label: t('keys.groups.bookmark') },
-      { id: 'slideshow', label: t('keys.groups.slideshow') }
+      { id: 'slideshow', label: t('keys.groups.slideshow') },
+      { id: 'video', label: t('keys.groups.video') }
     ]
   },
   { title: t('keys.groups.global'), groups: [{ id: 'global', label: '' }] }

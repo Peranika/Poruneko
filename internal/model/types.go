@@ -506,6 +506,14 @@ type ViewerSettings struct {
 	VideoEdge        string `json:"videoEdge"`
 	VideoEdgeReverse bool   `json:"videoEdgeReverse"`
 	VideoEdgeShrink  bool   `json:"videoEdgeShrink"`
+	// VideoSeekForward / VideoSeekBack are how many seconds a video goes on or back by its keys (0: 10)
+	VideoSeekForward int `json:"videoSeekForward"`
+	VideoSeekBack    int `json:"videoSeekBack"`
+	// VideoPageKeys: while a video is shown the keys that turn pages go on and back in it (Space plays / pauses);
+	// at its end or start they turn the page
+	VideoPageKeys bool `json:"videoPageKeys"`
+	// VideoRate is how fast videos play (0: 1)
+	VideoRate float64 `json:"videoRate"`
 	// SlideTimeLeft is the older on / off setting for the clock (bottom left); read once and moved to SlideClock
 	SlideTimeLeft bool `json:"slideTimeLeft,omitempty"`
 	// BarLocked keeps the bottom toolbar shown, with the pages above it (otherwise it hides over the pages)

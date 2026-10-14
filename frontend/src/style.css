@@ -1116,6 +1116,10 @@ button.chip.usertag:hover { background: rgba(90, 169, 255, 0.24); }
 .slide-float.pill { width: auto; min-width: 34px; padding: 0 9px; border-radius: 17px; }
 .slide-ring .fill.still, .slide-edge i.still { animation: none; }
 .bar-pop.video-pop { width: 316px; }
+.video-time .video-rate { margin-left: 4px; font-size: 0.7857rem; color: var(--accent); }
+.video-time.looping { color: var(--accent); }
+.video-secs { display: inline-flex; align-items: center; gap: 4px; }
+.video-secs input { width: 3.5em; text-align: right; padding: 0 4px; min-height: var(--ctl-sm); }
 .video-time { cursor: default; }
 .slide-float.at-tl { left: 14px; top: 14px; }
 .slide-float.at-tr { right: 14px; top: 14px; }

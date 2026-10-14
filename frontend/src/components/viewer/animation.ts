@@ -17,6 +17,8 @@ export interface MediaLike {
   removeEventListener(type: string, listener: () => void): void
   muted?: boolean
   volume?: number
+  /** How fast it plays (a video; an animation keeps its own times) */
+  playbackRate?: number
   readonly silent?: boolean
 }
 

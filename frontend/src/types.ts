@@ -445,6 +445,13 @@ export interface ViewerSettings {
   videoEdge: '' | SlideEdge
   videoEdgeReverse: boolean
   videoEdgeShrink: boolean
+  /** How many seconds a video goes on / back by its keys */
+  videoSeekForward: number
+  videoSeekBack: number
+  /** While a video is shown the keys that turn pages go on and back in it (Space plays / pauses) */
+  videoPageKeys: boolean
+  /** How fast videos play */
+  videoRate: number
   /** Keep the bottom toolbar shown, with the pages above it */
   barLocked: boolean
   /** How strongly pages shown smaller than their size are smoothed against moire ("" off) */

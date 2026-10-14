@@ -451,6 +451,7 @@ export const ja = {
       display: '表示',
       bookmark: 'ブックマーク',
       slideshow: 'スライドショー',
+      video: '動画',
       global: 'アプリ全体'
     },
     moved: '{combo} を「{action}」から移しました',
@@ -486,6 +487,10 @@ export const ja = {
       slideshow: 'スライドショーを開始・停止',
       slideSlower: 'スライドショーの秒数を 1 秒増やす',
       slideFaster: 'スライドショーの秒数を 1 秒減らす',
+      seekForward: '動画を送る（設定した秒数）',
+      seekBack: '動画を戻す（設定した秒数）',
+      videoFaster: '動画の再生を速くする',
+      videoSlower: '動画の再生を遅くする',
       back: '前の画面へ戻る',
       forward: '次の画面へ進む'
     }
@@ -814,6 +819,19 @@ export const ja = {
     slideAuto:
       'ページに合わせて秒数を自動で調節（β版）：絵や文字の多いページは長く、少ないページは短く表示します（指定した秒数は標準的なページ 1 回分の秒数で、見開きで 1 枚だけ表示する時はその半分）',
     timeLeft: '残り時間の表示（選んだ所を押し直すとオフ）',
+    videoRate: '再生速度',
+    videoSeek: '送り・戻し',
+    videoSeekForward: '送る秒数',
+    videoSeekBack: '戻す秒数',
+    videoSecs: '秒',
+    videoPageKeys: '動画の表示中は、ページ送りのキーで送り・戻しする',
+    videoPageKeysTitle:
+      '→ や「次へ」のキーで送り、← や「前へ」のキーで戻します（動画の最後・最初ではページを送ります）。スペースは再生・停止になります',
+    videoLoop: '区間リピート',
+    videoLoopA: 'A を今の位置に',
+    videoLoopB: 'B を今の位置に',
+    videoLoopClear: '解除',
+    videoLoopTitle: 'A から B までを繰り返し再生します（動画を閉じると消えます）',
     videoTimeLeft: '動画の残り時間の表示（スライドショー中以外。選んだ所を押し直すとオフ）',
     videoTimeFormat: '時計の表示形式',
     videoTimeSecs: '秒',
