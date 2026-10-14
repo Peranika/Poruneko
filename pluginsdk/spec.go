@@ -111,6 +111,9 @@ type ViewAction struct {
 	Active  bool         `json:"active,omitempty"`  // shown as on (following, on a list...)
 	Confirm Text         `json:"confirm,omitempty"` // asked before doing it
 	Items   []ViewAction `json:"items,omitempty"`
+	// Open makes it a link: it opens one of the plugin's views with an input (another user...) instead of asking
+	// the plugin to do something
+	Open *ViewLink `json:"open,omitempty"`
 }
 
 // StatusLine is a line of the site's state shown on its tab (StatusTeller).

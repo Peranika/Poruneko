@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { filtersOn, savedValue, textOf } from '../browseSpec'
 import { errorText, t } from '../i18n'
-import { useApp } from '../state'
+import { defaultQuery, useApp } from '../state'
 import type { ViewAction, ViewHeader as Header } from '../types'
 import { Icon } from './Icon'
 
@@ -25,7 +25,7 @@ export function ViewHeader({
   /** Called after a value kept for the owner changed (the works are listed again) */
   onOwnerChange(): void
 }) {
-  const { toast } = useApp()
+  const { toast, nav } = useApp()
   const [header, setHeader] = useState<Header | null>(null)
   // the values of the filters with a stat kept for the owner the screen is about (a user). They are kept as shares
   // of the common values, so the backend works them out with the screen's common values (and keeps a new one as a
@@ -55,6 +55,11 @@ export function ViewHeader({
 
   const run = async (a: ViewAction) => {
     setMenu(null)
+    // a link opens the view it names (going back returns here)
+    if (a.open) {
+      nav.go({ name: 'browse', q: { ...defaultQuery(site, a.open.view), query: a.open.query } })
+      return
+    }
     if (a.confirm && !confirm(textOf(a.confirm))) return
     setBusy(true)
     try {
@@ -75,7 +80,11 @@ export function ViewHeader({
       disabled={busy}
       onClick={() => (a.items?.length ? setMenu(menu === a.id ? null : a.id) : void run(a))}
     >
-      {inMenu ? <Icon name={a.active ? 'check' : 'plus'} size={14} /> : a.icon && <Icon name={a.icon} size={14} />}
+      {inMenu ? (
+        <Icon name={a.open ? (a.icon ?? 'forward') : a.active ? 'check' : 'plus'} size={14} />
+      ) : (
+        a.icon && <Icon name={a.icon} size={14} />
+      )}
       {textOf(a.label)}
     </button>
   )

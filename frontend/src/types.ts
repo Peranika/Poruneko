@@ -315,6 +315,8 @@ export interface ViewAction {
   /** Asked before doing it */
   confirm?: Text
   items?: ViewAction[]
+  /** A link: opens one of the plugin's views with an input, instead of asking the plugin to do it */
+  open?: { view: string; query: string }
 }
 
 /** A line of a site's state shown on its tab (such as the API calls left) */

@@ -123,6 +123,8 @@ type ViewAction struct {
 	// Confirm is asked before doing it ("" to do it at once)
 	Confirm Text         `json:"confirm,omitempty"`
 	Items   []ViewAction `json:"items,omitempty"`
+	// Open makes it a link to one of the plugin's views with an input, instead of asking the plugin to do it
+	Open *ViewLink `json:"open,omitempty"`
 }
 
 // OwnerSettings are the values of a site's filters kept for one owner of its works (overriding the common ones).

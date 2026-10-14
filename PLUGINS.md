@@ -147,7 +147,7 @@ Each is one method; the app uses it when the plugin has it.
 | `TagNamer` | `TagNamesJa()` | Japanese names of the tags of the namespaces marked `Translated` (`{"english": "日本語"}` as JSON; an embedded file is enough), asked once |
 | `StatusTeller` | `Status()` | lines of the site's state on its tab, such as the API calls left (`[{Label, Value, Max, Note, Warn}]`) |
 | `ViewHeaderer` | `ViewHeader(view, query)` | the header above a view's works: `{Owner, Title, Subtitle, Text, Image, Actions}` (nil for none) |
-| `ViewActioner` | `ViewAction(view, query, action)` | does a header button (`Actions[].ID`); the message returned is shown after it |
+| `ViewActioner` | `ViewAction(view, query, action)` | does a header button (`Actions[].ID`); the message returned is shown after it. A button with `Open` (`{View, Query}`) is a link instead: it opens that view with that input, without calling the plugin |
 
 With `FeedReader` the app keeps Favorites itself: it asks each creator for what is new now and then (more often for
 creators with recent works), keeps the works in its own database and shows them from there, so opening Favorites
@@ -345,7 +345,7 @@ func main() {}
 | `TagNamer` | `TagNamesJa()` | `Translated` の namespace のタグの和名（`{"english": "日本語"}` の JSON。埋め込みファイルで十分）。1 度だけ聞かれます |
 | `StatusTeller` | `Status()` | タブに出すサイトの状態（API の残り回数など、`[{Label, Value, Max, Note, Warn}]`） |
 | `ViewHeaderer` | `ViewHeader(view, query)` | 独自の画面の作品の上に出すヘッダー：`{Owner, Title, Subtitle, Text, Image, Actions}`（なしは nil） |
-| `ViewActioner` | `ViewAction(view, query, action)` | ヘッダーのボタン（`Actions[].ID`）を実行。返したメッセージが表示されます |
+| `ViewActioner` | `ViewAction(view, query, action)` | ヘッダーのボタン（`Actions[].ID`）を実行。返したメッセージが表示されます。`Open`（`{View, Query}`）を持つボタンはリンクになり、プラグインを呼ばずにその画面をその入力で開きます |
 
 `FeedReader` があると、お気に入りはアプリが自分で持ちます。作者ごとに時々（最近作品のある作者ほど頻繁に）新着を聞き、
 作品をアプリのデータベースに保存してそこから表示するので、お気に入りを開いても通信はサムネイルだけです。何度も

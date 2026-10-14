@@ -1374,6 +1374,7 @@ export namespace model {
 	    active?: boolean;
 	    confirm?: Record<string, string>;
 	    items?: ViewAction[];
+	    open?: ViewLink;
 	
 	    static createFrom(source: any = {}) {
 	        return new ViewAction(source);
@@ -1387,6 +1388,7 @@ export namespace model {
 	        this.active = source["active"];
 	        this.confirm = source["confirm"];
 	        this.items = this.convertValues(source["items"], ViewAction);
+	        this.open = this.convertValues(source["open"], ViewLink);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
