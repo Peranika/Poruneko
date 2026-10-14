@@ -330,6 +330,13 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
         <dd>{s.pageCount}</dd>
         <dt>{t('meta.date')}</dt>
         <dd>{s.date.slice(0, 16)}</dd>
+        {/* how it came into the list it was opened from (reposted by, the post a reply answers) */}
+        {summary?.via && (
+          <>
+            <dt>{t('meta.via')}</dt>
+            <dd className="muted">{summary.via}</dd>
+          </>
+        )}
         {statsOf(s).map(({ spec, value }) => (
           <Fragment key={spec.id}>
             <dt>{textOf(spec.label)}</dt>

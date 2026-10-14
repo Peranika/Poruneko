@@ -88,6 +88,10 @@ type GallerySummary struct {
 	// ("[Circle (Artist)] Title"; the plugin takes them out of the title). The app takes them as the work's
 	// creators as they are, without looking them up
 	TitleCreators *TitleCreators `json:"titleCreators,omitempty"`
+	// Via is how the work came into the list it is in ("reposted by @x"...; "" for plainly), not kept with a bookmark
+	Via string `json:"via,omitempty"`
+	// ViaIcon is an icon marking the card for how it came ("repost"; "" for none), with Via as its tooltip
+	ViaIcon string `json:"viaIcon,omitempty"`
 	// Origin is the source of a work made from a page range (local works only)
 	Origin *Origin `json:"origin,omitempty"`
 }

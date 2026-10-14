@@ -39,6 +39,8 @@ func (a *App) AddBookmark(s model.GallerySummary) model.Bookmark {
 	if b, ok := a.st.Bookmark(s.Key); ok || model.IsFileKey(s.Key) {
 		return b
 	}
+	// how it came into the list it was bookmarked from is not the work's
+	s.Via, s.ViaIcon = "", ""
 	b := model.Bookmark{
 		Key:      s.Key,
 		AddedAt:  time.Now().UnixMilli(),

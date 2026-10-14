@@ -68,6 +68,12 @@ type Summary struct {
 	// Title"; take them out of the title). The app takes them as the work's creators without looking them up.
 	// Leave it out when the title does not tell
 	TitleCreators *TitleCreators `json:"titleCreators,omitempty"`
+	// Via is how the work came into this list when that is not plain ("reposted by @x", "the post @y replied to"),
+	// shown small on its card; it is not kept with a bookmark
+	Via string `json:"via,omitempty"`
+	// ViaIcon is one of the app's icons marking the card when how it came is worth seeing at a glance (such as
+	// "repost"); Via is its tooltip
+	ViaIcon string `json:"viaIcon,omitempty"`
 }
 
 // Tag is one of a work's tags

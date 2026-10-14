@@ -59,6 +59,7 @@ export const ja = {
     characters: 'キャラ',
     language: '言語',
     pages: 'ページ',
+    via: '一覧での由来',
     date: '投稿日'
   },
 

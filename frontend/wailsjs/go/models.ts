@@ -366,6 +366,8 @@ export namespace model {
 	    stats?: Record<string, number>;
 	    owner?: string;
 	    titleCreators?: TitleCreators;
+	    via?: string;
+	    viaIcon?: string;
 	    origin?: Origin;
 	
 	    static createFrom(source: any = {}) {
@@ -393,6 +395,8 @@ export namespace model {
 	        this.stats = source["stats"];
 	        this.owner = source["owner"];
 	        this.titleCreators = this.convertValues(source["titleCreators"], TitleCreators);
+	        this.via = source["via"];
+	        this.viaIcon = source["viaIcon"];
 	        this.origin = this.convertValues(source["origin"], Origin);
 	    }
 	
@@ -851,6 +855,8 @@ export namespace model {
 	    stats?: Record<string, number>;
 	    owner?: string;
 	    titleCreators?: TitleCreators;
+	    via?: string;
+	    viaIcon?: string;
 	    origin?: Origin;
 	    pages: PageInfo[];
 	    attachments?: Attachment[];
@@ -880,6 +886,8 @@ export namespace model {
 	        this.stats = source["stats"];
 	        this.owner = source["owner"];
 	        this.titleCreators = this.convertValues(source["titleCreators"], TitleCreators);
+	        this.via = source["via"];
+	        this.viaIcon = source["viaIcon"];
 	        this.origin = this.convertValues(source["origin"], Origin);
 	        this.pages = this.convertValues(source["pages"], PageInfo);
 	        this.attachments = this.convertValues(source["attachments"], Attachment);

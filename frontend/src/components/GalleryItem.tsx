@@ -124,6 +124,13 @@ export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSear
         <div className="thumb">
           <img src={thumbUrl(s.key)} loading="lazy" alt="" />
           <span className="pages">
+            {/* how it came into the list, when worth seeing at a glance (a repost): before the page count, the
+                bottom right being where bookmarks show whether they are saved */}
+            {s.viaIcon && (
+              <span className="via-icon" title={s.via}>
+                <Icon name={s.viaIcon} size={11} />
+              </span>
+            )}
             {s.pageCount}P<ReadLabel k={s.key} />
           </span>
           <ReadBar k={s.key} />

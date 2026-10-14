@@ -58,6 +58,7 @@ export const en: Dict = {
     characters: 'Characters',
     language: 'Language',
     pages: 'Pages',
+    via: 'In the list',
     date: 'Posted'
   },
 

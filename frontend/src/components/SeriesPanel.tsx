@@ -173,8 +173,11 @@ export function SeriesCard({
         ))}
         <span className="pages">{t('common.works', { n: all.length })}</span>
         {/* when only part of the series is visible (e.g. by circle), show the count at the top right */}
-        <div className="thumb-tr">
+        {/* reading the series through, at the corner nothing else takes */}
+        <div className="thumb-br">
           <ReadSeriesButton series={series} compact />
+        </div>
+        <div className="thumb-tr">
           {members.length < all.length && (
             <span className="status-icon count" title={t('series.inThisGroup', { n: members.length })}>
               {members.length}/{all.length}

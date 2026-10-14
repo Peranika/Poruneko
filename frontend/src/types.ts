@@ -37,6 +37,10 @@ export interface GallerySummary {
   stats?: Record<string, number>
   /** The account the work belongs to (a user's id), for the filter values kept per owner */
   owner?: string
+  /** How the work came into the list it is in ("reposted by @x"...), shown small on its card */
+  via?: string
+  /** An icon marking the card for how it came ("repost"), with via as its tooltip */
+  viaIcon?: string
   pageCount: number
   /** Source of a work made from a page range (local works only) */
   origin?: Origin
