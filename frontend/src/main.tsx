@@ -28,6 +28,8 @@ async function start() {
   const [{ default: App }, { AppProvider }, { startReads }] = await Promise.all([import('./App'), import('./state'), import('./reads')])
   // how far works were read, there before a work is opened (to open it where it was left)
   await startReads()
+  // the marks put in works (on their pages and in the viewer)
+  void import('./marks').then((m) => m.startMarks())
   // the new works of each site's Favorites feed (on its tab)
   void import('./feed').then((m) => m.startFeed())
   createRoot(document.getElementById('root')!).render(

@@ -17,6 +17,7 @@ import { useWheelPaging } from './useWheelPaging'
 import { EdgeWorkCard, useEdgeWork, type EdgeWorkSource } from './EdgeWork'
 import { SlideProgress, SlideTimer, type SlideTimerState } from './Slideshow'
 import { nextRate, VideoTimeLeft } from './VideoControls'
+import { removeMark, setMark, setMarkJumper, useMarks } from '../../marks'
 import { ViewerBar } from './ViewerBar'
 import { pageFactor, viewFactor } from './pageComplexity'
 import { pageFiltersOf, preparePage } from './pageFilters'
@@ -348,9 +349,19 @@ export function Viewer(props: Props) {
   // ---------------------------------------------------------------- Prefetching
   const prefetched = usePrefetchAll(galleryKey, pages.length, page, videos)
 
+  // ---------------------------------------------------------------- Marks
+  const marks = useMarks(galleryKey)
+  // a mark goes on the page read first of those shown
+  const markPage = Math.min(...current)
+  // the work's page asks for a page by its marks
+  useEffect(() => {
+    setMarkJumper((p) => jumpTo(Math.min(Math.max(0, p), pages.length - 1)))
+    return () => setMarkJumper(null)
+  }, [jumpTo, pages.length])
+
   // ---------------------------------------------------------------- Controls
   // the video shown and the settings now, for the keys (set where the video is known, below)
-  const live = useRef<{ video: MediaLike | null; settings: ViewerSettings }>({ video: null, settings })
+  const live = useRef<{ video: MediaLike | null; settings: ViewerSettings; marks: typeof marks }>({ video: null, settings, marks })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e)) return
@@ -453,6 +464,22 @@ export function Viewer(props: Props) {
         case 'prevBookmark':
           onPrevWork?.()
           break
+        case 'toggleMark': {
+          const here = live.current.marks.find((m) => current.includes(m.page))
+          void (here ? removeMark(galleryKey, here.page) : setMark(galleryKey, markPage))
+          break
+        }
+        case 'nextMark':
+        case 'prevMark': {
+          const ms = live.current.marks
+          const to =
+            action === 'nextMark'
+              ? ms.find((m) => m.page > Math.max(...current))
+              : [...ms].reverse().find((m) => m.page < Math.min(...current))
+          if (to) jumpTo(to.page)
+          else flash(action === 'nextMark' ? t('viewer.noMoreMarks') : t('viewer.noMarksBefore'))
+          break
+        }
         case 'slideshow':
           toggleSlideshow()
           break
@@ -507,7 +534,11 @@ export function Viewer(props: Props) {
     toggleSlideshow,
     pastEdge,
     closeEdge,
-    edgeShown
+    edgeShown,
+    current,
+    markPage,
+    galleryKey,
+    flash
   ])
 
   // in fit-to-screen views the wheel turns pages
@@ -745,7 +776,7 @@ export function Viewer(props: Props) {
     () => (shownVideo === undefined ? null : (videoEls.current.get(shownVideo) ?? null)),
     [shownVideo, videoTick] // eslint-disable-line react-hooks/exhaustive-deps
   )
-  live.current = { video: activeVideo, settings }
+  live.current = { video: activeVideo, settings, marks }
   // the hold ends when the video shown changes or plays by other means (the toolbar's button, a key)
   useEffect(() => {
     setPauseHold(false)
@@ -865,6 +896,9 @@ export function Viewer(props: Props) {
         onSlideshow={setSlideshow}
         slideTimer={slideTimer}
         video={activeVideo}
+        marks={marks}
+        markPage={markPage}
+        galleryKey={galleryKey}
       />
 
       {showThumbs && (
@@ -873,7 +907,8 @@ export function Viewer(props: Props) {
             {pages.map((p) => (
               <button
                 key={p.index}
-                className={current.includes(p.index) ? 'current' : ''}
+                className={`${current.includes(p.index) ? 'current' : ''} ${marks.some((m) => m.page === p.index) ? 'marked' : ''}`}
+                title={marks.find((m) => m.page === p.index)?.note || undefined}
                 onClick={() => {
                   jumpTo(p.index)
                   setShowThumbs(false)

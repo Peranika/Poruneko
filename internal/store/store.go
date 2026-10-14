@@ -64,6 +64,9 @@ type Store struct {
 	// reads are how far each work was read (reads.go)
 	reads    map[string]*model.ReadState
 	changedR map[string]bool // keys of read states to write
+	// marks are the marks put in works (marks.go)
+	marks    map[string]*model.WorkMarks
+	changedM map[string]bool // keys of works whose marks to write (deleted if gone)
 
 	history      []model.HistoryEntry // works opened in the viewer, newest first (history.go)
 	hf           *jsonFile
@@ -113,6 +116,8 @@ func Open() *Store {
 		changedO:  map[string]bool{},
 		reads:     map[string]*model.ReadState{},
 		changedR:  map[string]bool{},
+		marks:     map[string]*model.WorkMarks{},
+		changedM:  map[string]bool{},
 	}
 	s.sf.load(&s.settings)
 	s.hf.load(&s.history)
@@ -120,6 +125,7 @@ func Open() *Store {
 	s.loadSeries()
 	s.loadOwners()
 	s.loadReads()
+	s.loadMarks()
 	normalizeSettings(&s.settings, filepath.Join(dir, "library"))
 	if migrateSources(&s.settings) {
 		s.dirty = true
@@ -201,7 +207,7 @@ func (s *Store) Flush() {
 
 // flushBookmarks writes changed bookmarks and series (call with the lock held; on failure retries next time)
 func (s *Store) flushBookmarks() error {
-	if len(s.changed) == 0 && len(s.changedS) == 0 && len(s.changedO) == 0 && len(s.changedR) == 0 {
+	if len(s.changed) == 0 && len(s.changedS) == 0 && len(s.changedO) == 0 && len(s.changedR) == 0 && len(s.changedM) == 0 {
 		return nil
 	}
 	err := s.db.write(map[table]changes{
@@ -209,6 +215,7 @@ func (s *Store) flushBookmarks() error {
 		seriesTable:    collect(s.changedS, s.series, func(x *model.Series) int64 { return x.CreatedAt }),
 		ownersTable:    collect(s.changedO, s.owners, func(o *model.OwnerSettings) int64 { return o.UpdatedAt }),
 		readsTable:     collect(s.changedR, s.reads, func(r *model.ReadState) int64 { return r.UpdatedAt }),
+		marksTable:     collect(s.changedM, s.marks, func(m *model.WorkMarks) int64 { return m.UpdatedAt }),
 	})
 	if err != nil {
 		return err
@@ -217,6 +224,7 @@ func (s *Store) flushBookmarks() error {
 	clear(s.changedS)
 	clear(s.changedO)
 	clear(s.changedR)
+	clear(s.changedM)
 	return nil
 }
 

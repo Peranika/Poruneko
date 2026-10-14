@@ -20,6 +20,9 @@ export type ActionId =
   | 'slideshow'
   | 'slideSlower'
   | 'slideFaster'
+  | 'toggleMark'
+  | 'nextMark'
+  | 'prevMark'
   | 'seekForward'
   | 'seekBack'
   | 'videoFaster'
@@ -27,7 +30,7 @@ export type ActionId =
   | 'back'
   | 'forward'
 
-export type ActionGroup = 'page' | 'display' | 'bookmark' | 'slideshow' | 'video' | 'global'
+export type ActionGroup = 'page' | 'display' | 'bookmark' | 'mark' | 'slideshow' | 'video' | 'global'
 
 export interface ActionDef {
   id: ActionId
@@ -53,6 +56,9 @@ export const ACTIONS: ActionDef[] = [
   { id: 'thumbs', label: t('keys.actions.thumbs'), group: 'display', defaults: ['T'] },
   { id: 'fullscreen', label: t('keys.actions.fullscreen'), group: 'display', defaults: ['F', 'F11'] },
   { id: 'bookmark', label: t('keys.actions.bookmark'), group: 'bookmark', defaults: ['B'] },
+  { id: 'toggleMark', label: t('keys.actions.toggleMark'), group: 'mark', defaults: ['M'] },
+  { id: 'nextMark', label: t('keys.actions.nextMark'), group: 'mark', defaults: ['N'] },
+  { id: 'prevMark', label: t('keys.actions.prevMark'), group: 'mark', defaults: ['Shift+N'] },
   { id: 'slideshow', label: t('keys.actions.slideshow'), group: 'slideshow', defaults: ['P'] },
   { id: 'slideSlower', label: t('keys.actions.slideSlower'), group: 'slideshow', defaults: ['.'] },
   { id: 'slideFaster', label: t('keys.actions.slideFaster'), group: 'slideshow', defaults: [','] },

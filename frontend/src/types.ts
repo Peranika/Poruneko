@@ -476,6 +476,20 @@ export interface ReadState {
   openedAt?: number
 }
 
+/** The marks put in a work in the viewer (pages with a note each) */
+export interface WorkMarks {
+  key: string
+  marks: Mark[]
+  updatedAt: number
+}
+
+/** A page marked, with the user's note */
+export interface Mark {
+  page: number
+  note?: string
+  at: number
+}
+
 /** A folder of the user's own archives, shown as a tab of its own */
 export interface LocalDir {
   id: number

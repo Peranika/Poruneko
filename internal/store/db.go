@@ -33,6 +33,11 @@ CREATE TABLE IF NOT EXISTS reads (
 	updated_at INTEGER NOT NULL,
 	data       TEXT NOT NULL -- JSON of model.ReadState
 );
+CREATE TABLE IF NOT EXISTS marks (
+	key        TEXT PRIMARY KEY,
+	updated_at INTEGER NOT NULL,
+	data       TEXT NOT NULL -- JSON of model.WorkMarks
+);
 CREATE TABLE IF NOT EXISTS owner_settings (
 	key        TEXT PRIMARY KEY, -- site, U+001F, owner
 	updated_at INTEGER NOT NULL,
@@ -48,6 +53,7 @@ var (
 	seriesTable    = table{"series", "id", "created_at"}
 	ownersTable    = table{"owner_settings", "key", "updated_at"}
 	readsTable     = table{"reads", "key", "updated_at"}
+	marksTable     = table{"marks", "key", "updated_at"}
 )
 
 // row is one row to write (v is the value made into JSON)

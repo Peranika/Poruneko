@@ -641,6 +641,20 @@ type ReadState struct {
 	OpenedAt int64 `json:"openedAt,omitempty"`
 }
 
+// WorkMarks are the marks put in a work in the viewer (by page, with a note each), apart from how far it was read
+type WorkMarks struct {
+	Key       string `json:"key"`
+	Marks     []Mark `json:"marks"`
+	UpdatedAt int64  `json:"updatedAt"`
+}
+
+// Mark is a page marked, with the user's note ("" for none)
+type Mark struct {
+	Page int    `json:"page"`
+	Note string `json:"note,omitempty"`
+	At   int64  `json:"at"`
+}
+
 // ---------------------------------------------------------------- Favorites
 
 // FavoritesQuery is the query for listing works by the artists (and groups) of bookmarked works

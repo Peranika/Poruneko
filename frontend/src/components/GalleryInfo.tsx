@@ -11,6 +11,7 @@ import type { Attachment, Bookmark, GallerySummary } from '../types'
 import { rechooseDownload } from './DownloadChoiceDialog'
 import { useIsRead } from './ReadMark'
 import { setRead } from '../reads'
+import { jumpToMark, removeMark, useMarks } from '../marks'
 import { BookmarkButton, RangeChip } from './GalleryItem'
 import { SiteNamePicker, type SiteNames } from './SiteNamePicker'
 import { Icon } from './Icon'
@@ -271,6 +272,8 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
         </section>
       )}
 
+      <MarksBox galleryKey={galleryKey} onRead={onRead} />
+
       {isLocal && b && (
         <section className="box">
           <div className="box-head">
@@ -462,5 +465,42 @@ function TitleEditor({ b }: { b: Bookmark }) {
         <Icon name="edit" size={14} />
       </button>
     </h2>
+  )
+}
+
+/** The work's marks (none: not shown): choosing one shows its page in the viewer (on a phone, closing the info) */
+function MarksBox({ galleryKey, onRead }: { galleryKey: string; onRead?(): void }) {
+  const marks = useMarks(galleryKey)
+  if (!marks.length) return null
+  return (
+    <section className="box">
+      <div className="box-head">
+        <span>{t('gallery.marks')}</span>
+      </div>
+      <ul className="mark-list">
+        {marks.map((m) => (
+          <li
+            key={m.page}
+            onClick={() => {
+              jumpToMark(m.page)
+              onRead?.()
+            }}
+          >
+            <span className="num">{m.page + 1}</span>
+            <span className="mark-list-note">{m.note}</span>
+            <button
+              className="icon-btn small mark-remove"
+              title={t('viewer.unmark')}
+              onClick={(e) => {
+                e.stopPropagation()
+                void removeMark(galleryKey, m.page)
+              }}
+            >
+              <Icon name="close" size={12} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

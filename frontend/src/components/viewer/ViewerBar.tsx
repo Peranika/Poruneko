@@ -5,6 +5,8 @@ import { Icon } from '../Icon'
 import type { MediaLike } from './animation'
 import { SlideshowControl, type SlideTimerState } from './Slideshow'
 import { VideoControls } from './VideoControls'
+import { MarkControl } from './MarkControl'
+import type { Mark } from '../../types'
 
 interface Props {
   barRef: Ref<HTMLDivElement>
@@ -37,6 +39,10 @@ interface Props {
   slideTimer: SlideTimerState
   /** The video shown: the toolbar controls it in place of the page slider */
   video?: MediaLike | null
+  /** The work's marks, the page a mark goes on (the one read first of those shown) and the work */
+  marks: Mark[]
+  markPage: number
+  galleryKey: string
 }
 
 /** Toolbar at the bottom of the viewer (page position, view mode, display size, etc.) */
@@ -68,6 +74,7 @@ export function ViewerBar(props: Props) {
       <button className={`icon-btn ${props.showThumbs ? 'active' : ''}`} onClick={props.onToggleThumbs} title={t('viewer.thumbs')}>
         <Icon name="grid" />
       </button>
+      <MarkControl galleryKey={props.galleryKey} marks={props.marks} page={props.markPage} onJump={props.onJump} />
       <span className="bar-sep" />
       <div className="page-label" title={props.predecodeInfo}>
         {props.label} / {pageCount}

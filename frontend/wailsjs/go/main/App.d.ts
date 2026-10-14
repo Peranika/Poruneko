@@ -17,6 +17,8 @@ export function AddPlugin(arg1:string):Promise<main.PluginInfo>;
 
 export function AddToSeries(arg1:string,arg2:Array<string>):Promise<model.Series>;
 
+export function AllMarks():Promise<Record<string, model.WorkMarks>>;
+
 export function AppVersion():Promise<string>;
 
 export function ApplyFileNameFormat():Promise<number>;
@@ -109,6 +111,8 @@ export function RemoveHistory(arg1:string):Promise<void>;
 
 export function RemoveLocalDir(arg1:number):Promise<void>;
 
+export function RemoveMark(arg1:string,arg2:number):Promise<void>;
+
 export function RenameSeries(arg1:string,arg2:string):Promise<model.Series>;
 
 export function RenameTag(arg1:string,arg2:string):Promise<number>;
@@ -140,6 +144,8 @@ export function SetCustomThumb(arg1:string,arg2:model.ThumbSpec,arg3:string):Pro
 export function SetFullscreen(arg1:boolean):Promise<void>;
 
 export function SetLocalDir(arg1:number,arg2:string,arg3:string):Promise<void>;
+
+export function SetMark(arg1:string,arg2:number,arg3:string):Promise<void>;
 
 export function SetOwnerSetting(arg1:string,arg2:string,arg3:string,arg4:string,arg5:Record<string, string>):Promise<Record<string, string>>;
 

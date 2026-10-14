@@ -26,6 +26,10 @@ export function AddToSeries(arg1, arg2) {
   return window['go']['main']['App']['AddToSeries'](arg1, arg2);
 }
 
+export function AllMarks() {
+  return window['go']['main']['App']['AllMarks']();
+}
+
 export function AppVersion() {
   return window['go']['main']['App']['AppVersion']();
 }
@@ -210,6 +214,10 @@ export function RemoveLocalDir(arg1) {
   return window['go']['main']['App']['RemoveLocalDir'](arg1);
 }
 
+export function RemoveMark(arg1, arg2) {
+  return window['go']['main']['App']['RemoveMark'](arg1, arg2);
+}
+
 export function RenameSeries(arg1, arg2) {
   return window['go']['main']['App']['RenameSeries'](arg1, arg2);
 }
@@ -272,6 +280,10 @@ export function SetFullscreen(arg1) {
 
 export function SetLocalDir(arg1, arg2, arg3) {
   return window['go']['main']['App']['SetLocalDir'](arg1, arg2, arg3);
+}
+
+export function SetMark(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SetMark'](arg1, arg2, arg3);
 }
 
 export function SetOwnerSetting(arg1, arg2, arg3, arg4, arg5) {

@@ -37,6 +37,7 @@ import type {
   FavoritesQuery,
   FavoritesResult,
   FeedStatus,
+  WorkMarks,
   GalleryDetail,
   GallerySummary,
   HistoryEntry,
@@ -166,6 +167,10 @@ export const api = {
   startDownload: (key: string): Promise<void> => go.StartDownload(key),
   /** How far every work opened was read (key -> state) */
   readStates: (): Promise<Record<string, ReadState>> => go.ReadStates(),
+  /** The marks of every work with some (key -> marks) */
+  allMarks: (): Promise<Record<string, WorkMarks>> => go.AllMarks(),
+  setMark: (key: string, page: number, note: string): Promise<void> => go.SetMark(key, page, note),
+  removeMark: (key: string, page: number): Promise<void> => go.RemoveMark(key, page),
   /** Keep the page a work is at in the viewer; atEnd (its last page is shown) makes it read */
   setReadPage: (key: string, page: number, pages: number, atEnd: boolean): Promise<void> => go.SetReadPage(key, page, pages, atEnd),
   /** Mark works read or unread */
@@ -242,6 +247,7 @@ export const api = {
   onBookmarksChanged: (cb: () => void): (() => void) => EventsOn('bookmarks:changed', cb),
   onSeriesChanged: (cb: () => void): (() => void) => EventsOn('series:changed', cb),
   onReadChanged: (cb: (r: ReadState) => void): (() => void) => EventsOn('read:changed', cb),
+  onMarksChanged: (cb: (m: WorkMarks) => void): (() => void) => EventsOn('marks:changed', cb),
   onFeedChanged: (cb: (c: { site: string; status: FeedStatus }) => void): (() => void) => EventsOn('feed:changed', cb)
 }
 

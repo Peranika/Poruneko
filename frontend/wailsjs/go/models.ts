@@ -1079,6 +1079,10 @@ export namespace model {
 	    videoEdge: string;
 	    videoEdgeReverse: boolean;
 	    videoEdgeShrink: boolean;
+	    videoSeekForward: number;
+	    videoSeekBack: number;
+	    videoPageKeys: boolean;
+	    videoRate: number;
 	    slideTimeLeft?: boolean;
 	    barLocked: boolean;
 	    moire: string;
@@ -1109,6 +1113,10 @@ export namespace model {
 	        this.videoEdge = source["videoEdge"];
 	        this.videoEdgeReverse = source["videoEdgeReverse"];
 	        this.videoEdgeShrink = source["videoEdgeShrink"];
+	        this.videoSeekForward = source["videoSeekForward"];
+	        this.videoSeekBack = source["videoSeekBack"];
+	        this.videoPageKeys = source["videoPageKeys"];
+	        this.videoRate = source["videoRate"];
 	        this.slideTimeLeft = source["slideTimeLeft"];
 	        this.barLocked = source["barLocked"];
 	        this.moire = source["moire"];
