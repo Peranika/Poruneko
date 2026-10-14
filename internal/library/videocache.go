@@ -6,8 +6,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,6 +21,15 @@ import (
 
 // The viewer's videos of the site: fetched to temporary files, not into memory (a video can be hundreds of MB), once
 // for all the range requests of the player, and played from those files as they come
+
+// A part the player asks for well ahead of what has come (the index at the end of a video whose index is not at its
+// start, or a seek ahead) is fetched apart, so it does not wait for all before it
+const (
+	// videoAhead is how far ahead of what has come a read starts its own fetch (nearer, it waits for the fetch)
+	videoAhead = 16 << 20
+	// videoSpanSize is how much one fetch ahead gets (a read on past it starts another)
+	videoSpanSize = 4 << 20
+)
 
 // videoCacheMax is how much the temporary files of videos may take in all (the least recently played go first)
 const videoCacheMax = 4 << 30
@@ -45,11 +56,88 @@ type videoFile struct {
 	have    int64 // how much of it is in the file, from its start
 	total   int64 // its size (0 until known)
 	done    bool
-	err     error         // why the last fetch stopped (nil while one runs, or when it is done)
+	err     error // why the last fetch stopped (nil while one runs, or when it is done)
+	src     *site.ImageSource
+	spans   []*videoSpan  // parts fetched ahead of have
+	noSpans bool          // the site does not answer a part apart
 	changed chan struct{} // closed (and replaced) whenever any of the above changes
 	cancel  context.CancelFunc
 	readers int
 	used    time.Time
+}
+
+// videoSpan is a part of a video fetched apart, from from to to (have: how much of it is in the file)
+type videoSpan struct{ from, have, to int64 }
+
+// spanAt is the part fetched ahead that pos is in (v.mu held)
+func (v *videoFile) spanAt(pos int64) *videoSpan {
+	for _, s := range v.spans {
+		if s.from <= pos && pos < s.to {
+			return s
+		}
+	}
+	return nil
+}
+
+// fetchSpan fetches a part of a video apart; one that fails is let go (a read then asks again, or waits for the
+// fetch from the start when the site does not answer a part)
+func (v *videoFile) fetchSpan(ctx context.Context, s *videoSpan) {
+	v.mu.Lock()
+	src := v.src
+	v.mu.Unlock()
+	err := func() error {
+		rb, err := rangeGet(ctx, src.URL, src.Headers, s.from, s.to-1)
+		if err != nil {
+			return err
+		}
+		defer rb.Close()
+		if rb.Start != s.from {
+			v.mu.Lock()
+			v.noSpans = true
+			v.mu.Unlock()
+			return errNotThePart
+		}
+		f, err := os.OpenFile(v.path, os.O_RDWR|os.O_CREATE, 0o644)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		buf := make([]byte, 64<<10)
+		pos := s.from
+		for pos < s.to {
+			n, rerr := rb.Read(buf[:min(int64(len(buf)), s.to-pos)])
+			if n > 0 {
+				if _, err := f.WriteAt(buf[:n], pos); err != nil {
+					return err
+				}
+				pos += int64(n)
+				v.mu.Lock()
+				s.have = pos
+				v.notify()
+				v.mu.Unlock()
+			}
+			if rerr == io.EOF {
+				break
+			}
+			if rerr != nil {
+				return rerr
+			}
+		}
+		if pos < s.to {
+			return io.ErrUnexpectedEOF
+		}
+		return nil
+	}()
+	if err == nil {
+		return
+	}
+	if ctx.Err() == nil {
+		log.Printf("[video] %s/%d: part from %d: %v", v.key, v.index, s.from, err)
+	}
+	v.mu.Lock()
+	v.spans = slices.DeleteFunc(v.spans, func(x *videoSpan) bool { return x == s })
+	v.notify()
+	v.mu.Unlock()
 }
 
 // notify tells those waiting on v that it changed (v.mu held)
@@ -220,6 +308,7 @@ func (v *videoFile) fetchFrom(ctx context.Context, src *site.ImageSource) (got b
 	defer f.Close()
 	v.mu.Lock()
 	v.ext = strings.ToLower(src.Ext)
+	v.src = src
 	from := v.have
 	v.mu.Unlock()
 	if src.Entry != "" {
@@ -237,12 +326,12 @@ func (v *videoFile) fetchFrom(ctx context.Context, src *site.ImageSource) (got b
 		v.mu.Unlock()
 		return true, nil
 	}
-	rb, err := rangeGet(ctx, src.URL, src.Headers, from)
+	rb, err := rangeGet(ctx, src.URL, src.Headers, from, -1)
 	if err != nil {
 		if err == errNotThePart {
 			// what is there is not of this file: fetched again from its start
 			v.mu.Lock()
-			v.have, v.total = 0, 0
+			v.have, v.total, v.spans = 0, 0, nil
 			v.mu.Unlock()
 		}
 		return false, err
@@ -296,9 +385,20 @@ type VideoReader struct {
 
 func (r *VideoReader) Read(b []byte) (int, error) {
 	for {
-		r.v.mu.Lock()
-		have, done, err, running, ch := r.v.have, r.v.done, r.v.err, r.v.cancel != nil, r.v.changed
-		r.v.mu.Unlock()
+		v := r.v
+		v.mu.Lock()
+		have, total, done, err, running, ch := v.have, v.total, v.done, v.err, v.cancel != nil, v.changed
+		if !done && r.pos >= have {
+			// well ahead of what has come: read from a part fetched apart
+			if s := v.spanAt(r.pos); s != nil {
+				have = s.have
+			} else if r.pos >= have+videoAhead && r.pos < total && v.src != nil && v.src.Entry == "" && !v.noSpans {
+				s := &videoSpan{from: r.pos, have: r.pos, to: min(r.pos+videoSpanSize, total)}
+				v.spans = append(v.spans, s)
+				go v.fetchSpan(r.ctx, s)
+			}
+		}
+		v.mu.Unlock()
 		if r.pos < have {
 			n, err := r.f.ReadAt(b[:min(int64(len(b)), have-r.pos)], r.pos)
 			r.pos += int64(n)
@@ -307,7 +407,7 @@ func (r *VideoReader) Read(b []byte) (int, error) {
 			}
 			return n, err
 		}
-		if done {
+		if done || (total > 0 && r.pos >= total) {
 			return 0, io.EOF
 		}
 		if err != nil && !running {

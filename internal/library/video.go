@@ -97,10 +97,10 @@ type rangeBody struct {
 
 func (b *rangeBody) Close() { b.close() }
 
-// rangeGet asks for what is at url from byte from on. A server that does not take ranges sends it all (Start 0); a
+// rangeGet asks for what is at url from byte from on (up to byte to, or to its end when to < 0). A server that does not take ranges sends it all (Start 0); a
 // from at the end of the file gives an empty body; errNotThePart when what is kept up to from cannot be this file.
 // The body is let go when nothing comes for videoStall
-func rangeGet(ctx context.Context, url string, headers map[string]string, from int64) (*rangeBody, error) {
+func rangeGet(ctx context.Context, url string, headers map[string]string, from, to int64) (*rangeBody, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	req, err := netx.NewRequest(ctx, url)
 	if err != nil {
@@ -110,7 +110,9 @@ func rangeGet(ctx context.Context, url string, headers map[string]string, from i
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	if from > 0 {
+	if to >= 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", from, to))
+	} else if from > 0 {
 		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", from))
 	}
 	// a server that does not answer is given up too
@@ -159,7 +161,7 @@ func resumeURL(ctx context.Context, url string, headers map[string]string, path 
 	if fi, err := os.Stat(part); err == nil {
 		have = fi.Size()
 	}
-	rb, err := rangeGet(ctx, url, headers, have)
+	rb, err := rangeGet(ctx, url, headers, have, -1)
 	if err == errNotThePart {
 		// started again from nothing next time
 		os.Remove(part)

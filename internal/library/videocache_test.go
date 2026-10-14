@@ -110,6 +110,38 @@ func TestOpenVideoPlaysAsItComes(t *testing.T) {
 	}
 }
 
+// The end of a large video (where its index is when it is not at the start) is fetched apart, not after all before it
+func TestOpenVideoFetchesFarPartsApart(t *testing.T) {
+	lib, _, _ := setup(t)
+	body := make([]byte, 3*videoAhead)
+	for i := range body {
+		body[i] = byte(i * 7 / 5)
+	}
+	open := make(chan struct{})
+	defer close(open)
+	var hits atomic.Int32
+	p := &videoProvider{url: gatedServer(t, body, open, false, &hits).URL}
+	r, err := lib.OpenVideo(context.Background(), p, "1", "vid:1", 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	got := make(chan []byte)
+	go func() {
+		r.Seek(int64(len(body)-videoSpanSize-500), io.SeekStart)
+		b, _ := io.ReadAll(r)
+		got <- b
+	}()
+	select {
+	case b := <-got:
+		if !bytes.Equal(b, body[len(body)-videoSpanSize-500:]) {
+			t.Fatalf("end: %d bytes", len(b))
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the end waited for all before it")
+	}
+}
+
 func TestOpenVideoGoesOnAfterABrokenTransfer(t *testing.T) {
 	lib, _, _ := setup(t)
 	body := bytes.Repeat([]byte("abcdefgh"), 32<<10)
