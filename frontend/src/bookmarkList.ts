@@ -5,6 +5,7 @@ import { t } from './i18n'
 import { bookmarkTitle, displayTitle } from './labels'
 import { loadJSON, loadString, saveJSON, saveString } from './storage'
 import type { Bookmark } from './types'
+import { condOfGroup, isCondGroup, meets } from './conds'
 
 /**
  * The creator info should be checked: uncertain, or not found by the lookup. The user's own archives are never
@@ -106,8 +107,12 @@ export function specialGroups(all: Bookmark[]): [SpecialGroup, Bookmark[]][] {
 export const isSpecialGroup = (g: string): g is SpecialGroup => (SPECIAL_GROUPS as readonly string[]).includes(g)
 
 /** Works in a group (null if the group is not found) */
-export function membersOf(all: Bookmark[], by: GroupBy, group: string): Bookmark[] | null {
+export function membersOf(all: Bookmark[], by: GroupBy, group: string, space = 'bookmarks'): Bookmark[] | null {
   if (isSpecialGroup(group)) return all.filter(SPECIAL_FILTER[group])
+  if (isCondGroup(group)) {
+    const c = condOfGroup(space, group)
+    return c ? all.filter((b) => meets(b, c.cond)) : null
+  }
   return buildGroups(all, by).find(([k]) => k === group)?.[1] ?? null
 }
 
@@ -338,7 +343,7 @@ export function savePrefs(p: Partial<BookmarkPrefs>, space = 'bookmarks'): void 
 export function bookmarkSequence(all: Bookmark[], currentKey: string, space = 'bookmarks'): { list: Bookmark[]; group: string } {
   const { pane, by, group, sort, tags, tagSource, htags } = loadPrefs(space)
   const shown =
-    pane === 'tags' ? (tagSource === 'work' ? filterByWorkTags(all, htags) : filterByTags(all, tags)) : membersOf(all, by, group)
+    pane === 'tags' ? (tagSource === 'work' ? filterByWorkTags(all, htags) : filterByTags(all, tags)) : membersOf(all, by, group, space)
   if (pane === 'tags' && shown?.some((b) => b.key === currentKey)) return { list: sortBookmarks(shown, sort), group: '__all' }
   if (shown && shown.some((b) => b.key === currentKey)) return { list: sortBookmarks(shown, sort), group }
   return { list: sortBookmarks(all, sort), group: '__all' }

@@ -3,6 +3,7 @@
 package model
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"slices"
@@ -528,6 +529,9 @@ type Settings struct {
 	LibraryDir string `json:"libraryDir"`
 	// Feed is how often each site's Favorites feed is checked (site -> settings; none: the standard pace)
 	Feed map[string]FeedSiteSettings `json:"feed,omitempty"`
+	// SavedConds are the conditions the user saved on each tab of bookmarks (space -> conditions, as the screens
+	// write them: the backend only keeps them)
+	SavedConds map[string][]SavedCond `json:"savedConds,omitempty"`
 	// FeedInfoMB is how much of the feed's work info is kept (MB; 0: the default, 50): past it the info of works
 	// shown longest ago goes (it is read again when they are shown)
 	FeedInfoMB int `json:"feedInfoMB,omitempty"`
@@ -977,6 +981,13 @@ type FeedStatus struct {
 	// Checking: a check of every creator the user asked for is under way, Checked of Creators done
 	Checking bool `json:"checking,omitempty"`
 	Checked  int  `json:"checked,omitempty"`
+}
+
+// SavedCond is a named condition shown among the groups of a tab of bookmarks (Cond as the screens write it)
+type SavedCond struct {
+	ID   string          `json:"id"`
+	Name string          `json:"name"`
+	Cond json.RawMessage `json:"cond"`
 }
 
 // FeedSiteSettings is how often a site's feed is checked

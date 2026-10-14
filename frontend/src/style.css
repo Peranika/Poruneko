@@ -1130,6 +1130,15 @@ button.chip.usertag:hover { background: rgba(90, 169, 255, 0.24); }
 .mark-list-note { flex: 1; min-width: 0; }
 .mark-list .mark-remove { opacity: 0; }
 .mark-list li:hover .mark-remove { opacity: 1; }
+/* saved conditions: their heading in the group list, and the dialog making them */
+.group-list .group-head { cursor: default; padding-top: 6px; }
+.cond-editor .row-setting input:not([type]) { min-width: 0; }
+.cond-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.cond-tag { cursor: pointer; }
+.cond-tag.yes { background: var(--accent-soft); color: var(--accent); }
+.cond-tag.no { background: rgba(255, 93, 93, 0.12); color: var(--err); text-decoration: line-through; }
+.cond-range { display: inline-flex; align-items: center; gap: 6px; }
+.cond-range input { width: 5em; text-align: right; }
 :root[data-touch] .mark-list .mark-remove { opacity: 1; }
 .video-time .video-rate { margin-left: 4px; font-size: 0.7857rem; color: var(--accent); }
 .video-time.looping { color: var(--accent); }

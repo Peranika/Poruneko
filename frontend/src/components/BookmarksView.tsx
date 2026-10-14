@@ -51,6 +51,9 @@ import { isRead, useReadStates } from '../reads'
 import { ResizablePanel, useLabelsOverflow } from './ResizablePanel'
 import { SeriesCard, SeriesList, SeriesMain } from './SeriesPanel'
 import { WorkTagList, TagList } from './TagEditor'
+import { CondEditor } from './CondEditor'
+import { condGroup, meets, savedCondsOf } from '../conds'
+import type { SavedCond } from '../types'
 import { FiltersToggle, ViewTop } from './ViewTop'
 
 /**
@@ -72,7 +75,7 @@ export function BookmarksView({
   dir?: number
   site?: string
 }) {
-  const { nav, bookmarks, series, seriesOf, toast } = useApp()
+  const { nav, bookmarks, series, seriesOf, toast, settings, updateSettings } = useApp()
   // each local folder's tab remembers its own view
   const id = scope === 'local' ? dir : site
   const space = spaceOf(scope, id)
@@ -169,12 +172,24 @@ export function BookmarksView({
             ? tagSource === 'work'
               ? filterByWorkTags(all, htags)
               : filterByTags(all, tags)
-            : (membersOf(all, by, group) ?? []),
+            : (membersOf(all, by, group, space) ?? []),
         sort
       ),
     [all, by, group, filter, sort, searching, pane, tags, tagSource, htags]
   )
   const tagList = useMemo(() => allTags(all), [all])
+  // the conditions saved on this tab, with how many works meet each (read states change them too)
+  const conds = savedCondsOf(space)
+  const condReads = useReadStates()
+  const condCounts = useMemo(
+    () => conds.map((c) => all.filter((b) => meets(b, c.cond)).length),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, conds, condReads]
+  )
+  const types = useMemo(() => [...new Set(all.map((b) => b.summary.type).filter(Boolean))].sort(), [all])
+  // the condition being made ('new') or changed
+  const [condEdit, setCondEdit] = useState<SavedCond | 'new' | null>(null)
+  const saveConds = (list: SavedCond[]) => updateSettings({ savedConds: { ...settings?.savedConds, [space]: list } })
   const workTagList = useMemo(() => (tagSource === 'work' ? allWorkTags(all) : []), [all, tagSource])
   const untaggedCount = useMemo(() => all.filter((b) => !b.tags?.length).length, [all])
   // rename a tag (on every work that has it; if it is used as a filter, keep filtering by the new name)
@@ -270,7 +285,7 @@ export function BookmarksView({
   const groupScroll = usePaneScroll<HTMLUListElement>(`bm:${space}:groups:${by}`, all.length > 0)
   // if the saved group no longer exists, go back to "All"
   useEffect(() => {
-    if (all.length && membersOf(all, by, group) === null) pick('__all')
+    if (all.length && membersOf(all, by, group, space) === null) pick('__all')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, by, group])
 
@@ -376,6 +391,33 @@ export function BookmarksView({
               ) : null
             )}
             <li className="sep" />
+            {/* the conditions saved on this tab */}
+            <li className="group-head muted small">{t('conds.group')}</li>
+            {conds.map((c, i) => (
+              <li
+                key={c.id}
+                className={`special ${group === condGroup(c.id) ? 'active' : ''}`}
+                onClick={() => pick(condGroup(c.id))}
+                title={c.name}
+              >
+                <span>{c.name}</span>
+                <button
+                  className="icon-btn small name-open"
+                  title={t('conds.edit')}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setCondEdit(c)
+                  }}
+                >
+                  <Icon name="edit" size={13} />
+                </button>
+                <em>{condCounts[i]}</em>
+              </li>
+            ))}
+            <li className="special muted" onClick={() => setCondEdit('new')}>
+              <span>{t('conds.add')}</span>
+            </li>
+            <li className="sep" />
             {groups.map(([k, list]) => (
               <li key={k} className={group === k ? 'active' : ''} onClick={() => pick(k)} title={groupLabel(k).name}>
                 <GroupName k={k} />
@@ -383,6 +425,28 @@ export function BookmarksView({
               </li>
             ))}
           </ul>
+        )}
+        {condEdit && (
+          <CondEditor
+            initial={condEdit === 'new' ? undefined : condEdit}
+            tags={tagList.map(([tag]) => tag)}
+            types={types}
+            onClose={() => setCondEdit(null)}
+            onSave={(c) => {
+              saveConds(condEdit === 'new' ? [...conds, c] : conds.map((x) => (x.id === c.id ? c : x)))
+              setCondEdit(null)
+              pick(condGroup(c.id))
+            }}
+            onRemove={
+              condEdit === 'new'
+                ? undefined
+                : () => {
+                    saveConds(conds.filter((x) => x.id !== condEdit.id))
+                    setCondEdit(null)
+                    if (group === condGroup(condEdit.id)) pick('__all')
+                  }
+            }
+          />
         )}
       </ResizablePanel>
 

@@ -5,6 +5,7 @@ import { UNBOOKMARK_RANGE_CONFIRM, hasRangeFile } from './bookmarkActions'
 import { applyFontScale, applyTheme } from './display'
 import { errorText, t } from './i18n'
 import { indexSeries } from './series'
+import { setSavedConds, setSeriesKeys } from './conds'
 import { loadJSON, loadString, loadSkippedVersion, removeItem, saveJSON } from './storage'
 import { filterDefaults, searchFilters, setBrowseSites, viewLink } from './browseSpec'
 import type { Bookmark, GallerySummary, IconFile, ListQuery, Series, Settings, SiteInfo, UpdateRelease } from './types'
@@ -299,6 +300,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // settings
   const [settings, setSettings] = useState<Settings | null>(null)
+  // the conditions saved on the tabs of bookmarks, for their groups and next / previous work
+  setSavedConds(settings?.savedConds)
   const settingsRef = useRef<Settings | null>(null)
   // the sites from site plugins (undefined while loading)
   const [sites, setSites] = useState<SiteInfo[] | undefined>(undefined)
@@ -394,6 +397,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return api.onSeriesChanged(reload)
   }, [])
   const seriesOf = useMemo(() => indexSeries(series), [series])
+  // the conditions saved on the tabs of bookmarks see which works are in a series
+  setSeriesKeys(new Set(seriesOf.keys()))
 
   const toggleBookmark = useCallback(
     async (s: GallerySummary, confirmed = false) => {

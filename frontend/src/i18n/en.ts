@@ -61,6 +61,38 @@ export const en: Dict = {
     date: 'Posted'
   },
 
+  conds: {
+    group: 'Saved conditions',
+    add: '+ New condition',
+    edit: 'Change this condition',
+    newTitle: 'New condition',
+    editTitle: 'Change the condition',
+    untitled: 'Untitled condition',
+    name: 'Name',
+    tags: 'Your tags',
+    tagsHint: 'Each click: has (+), has not (-), either',
+    workTags: 'Work tags',
+    workTagsHint: 'Such as "female:glasses"; several with commas, works having all of them',
+    creator: 'Circle or artist (part of the name)',
+    read: 'Read',
+    any: 'Any',
+    unread: 'Unread',
+    reading: 'Reading',
+    readDone: 'Read',
+    pages: 'Pages',
+    types: 'Types (any of them)',
+    series: 'Series',
+    inSeries: 'In a series',
+    notInSeries: 'In no series',
+    added: 'Bookmarked',
+    daysWithin: 'days ago or later',
+    saved: 'Saved',
+    savedYes: 'Saved',
+    savedNo: 'Not saved',
+    save: 'Save',
+    remove: 'Delete this condition'
+  },
+
   bookmarkList: {
     sorts: {
       added: 'Date added',

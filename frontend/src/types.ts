@@ -508,6 +508,8 @@ export interface IconFile {
 }
 
 export interface Settings {
+  /** The conditions saved on each tab of bookmarks (space -> conditions) */
+  savedConds?: Record<string, SavedCond[]>
   /** How often each site's Favorites feed is checked (site -> settings) */
   feed?: Record<string, FeedSiteSettings>
   /** How much of the feed's work info is kept (MB; 0 or absent: 50) */
@@ -620,6 +622,36 @@ export interface FavoritesResult extends ListResult {
   names: FavoriteName[]
   /** How the site's feed stands, when the app keeps its Favorites as one */
   feed?: FeedStatus
+}
+
+/** A named condition among the groups of a tab of bookmarks */
+export interface SavedCond {
+  id: string
+  name: string
+  cond: Cond
+}
+
+/** What the works of a saved condition all have (a field left out does not narrow) */
+export interface Cond {
+  /** The user's tags the works have all of, and those they have none of */
+  tags?: string[]
+  notTags?: string[]
+  /** Work tags ("ns:name") they have all of */
+  workTags?: string[]
+  /** A circle or artist name they have (any spelling, part of it) */
+  creator?: string
+  /** How far they were read */
+  read?: 'unread' | 'reading' | 'read'
+  minPages?: number
+  maxPages?: number
+  /** Work types, any of them */
+  types?: string[]
+  /** In a series or not */
+  series?: 'in' | 'out'
+  /** Bookmarked within so many days */
+  addedDays?: number
+  /** Saved (downloaded) or not */
+  saved?: 'yes' | 'no'
 }
 
 /** How a site's Favorites feed stands */

@@ -62,6 +62,38 @@ export const ja = {
     date: '投稿日'
   },
 
+  conds: {
+    group: '保存した条件',
+    add: '＋ 条件を作る',
+    edit: 'この条件を直す',
+    newTitle: '条件を作る',
+    editTitle: '条件を直す',
+    untitled: '名前のない条件',
+    name: '名前',
+    tags: '自分のタグ',
+    tagsHint: '押すたびに「含む（＋）→ 含まない（−）→ 指定なし」',
+    workTags: '作品のタグ',
+    workTagsHint: '「female:glasses」のように。複数はカンマ区切りで、すべてを持つ作品',
+    creator: 'サークル・作者（名前の一部）',
+    read: '既読',
+    any: '指定なし',
+    unread: '未読',
+    reading: '読みかけ',
+    readDone: '読了',
+    pages: 'ページ数',
+    types: '種類（どれか）',
+    series: 'シリーズ',
+    inSeries: 'シリーズに入っている',
+    notInSeries: 'シリーズに入っていない',
+    added: 'ブックマークした時期',
+    daysWithin: '日以内',
+    saved: '保存',
+    savedYes: '保存済み',
+    savedNo: '未保存',
+    save: '保存',
+    remove: 'この条件を削除'
+  },
+
   bookmarkList: {
     sorts: {
       added: '追加日順',
