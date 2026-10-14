@@ -453,6 +453,8 @@ export const ja = {
     changeSeries: 'シリーズを変更・外す',
     openSeries: 'ブックマーク画面でこのシリーズを開く',
     marks: 'しおり',
+    readMore: '続きを読む',
+    readLess: '閉じる',
     siteNames: 'サイトのアーティスト・グループ',
     siteNamesHint: 'お気に入り検索で、この名前の新作を探します',
     actions: {

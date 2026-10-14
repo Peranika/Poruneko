@@ -1258,6 +1258,10 @@ button.chip.usertag:hover { background: rgba(90, 169, 255, 0.24); }
 .attachment-importable { flex-shrink: 0; padding: 0 6px; border-radius: 4px; font-size: 0.7143rem; color: var(--accent); border: 1px solid var(--accent-line); }
 /* a work's own text (a post's body) on its page */
 .description { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; color: var(--text-2); line-height: 1.6; }
+/* a long description shows three lines until "read more" */
+.description-wrap { margin: 0 0 12px; }
+.description-wrap .description { margin: 0; }
+.description.clamped { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* a plugin's text setting (a login cookie and the like) */
 .plugin-text { display: inline-flex; align-items: center; gap: 4px; }

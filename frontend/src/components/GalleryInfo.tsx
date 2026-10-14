@@ -88,6 +88,45 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
 
   if (!s) return <div className="muted">{t('common.loading')}</div>
 
+  // the creator info could not be told for sure: it goes up, right under the buttons
+  const reviewCreator = c?.status === 'uncertain'
+  const creatorBox = (
+    <section className="box">
+      <div className="box-head">
+        <span>{t('meta.creator')}</span>
+        <button className="icon-btn small" title={t('common.edit')} onClick={() => setEditCreatorKey(galleryKey)}>
+          <Icon name="edit" size={15} />
+        </button>
+      </div>
+      {c?.status === 'pending' ? (
+        <div className="muted">{t('gallery.creatorResolving')}</div>
+      ) : (
+        <>
+          <div className="kv">
+            <span>{creatorLabel('group', s.site, t('common.circle'))}</span>
+            <strong>{c?.circle || '—'}</strong>
+          </div>
+          <div className="kv">
+            <span>{creatorLabel('artist', s.site, t('common.artist'))}</span>
+            <strong>{c?.artists.join(t('common.listSeparator')) || '—'}</strong>
+          </div>
+          <div className="kv small">
+            <span>{t('gallery.source')}</span>
+            <span>
+              <span className={sourceClass(c?.source)}>{sourceLabel(c?.source)}</span>
+              {c?.status === 'uncertain' && <span className="warn"> {t('common.needsReview')}</span>}
+              {c?.status === 'notfound' && !isFileKey(galleryKey) && <span className="warn"> {t('gallery.notFound')}</span>}
+              {c?.url && (
+                <button className="link" onClick={() => api.openExternal(c.url!)}>
+                  {c.productTitle}
+                </button>
+              )}
+            </span>
+          </div>
+        </>
+      )}
+    </section>
+  )
   return (
     <>
       <div className="info-head">
@@ -188,53 +227,8 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
         </section>
       )}
 
-      {b && (
-        <section className="box">
-          <div className="box-head">
-            <span>{t('meta.creator')}</span>
-            <button className="icon-btn small" title={t('common.edit')} onClick={() => setEditCreatorKey(galleryKey)}>
-              <Icon name="edit" size={15} />
-            </button>
-          </div>
-          {c?.status === 'pending' ? (
-            <div className="muted">{t('gallery.creatorResolving')}</div>
-          ) : (
-            <>
-              <div className="kv">
-                <span>{creatorLabel('group', s.site, t('common.circle'))}</span>
-                <strong>{c?.circle || '—'}</strong>
-              </div>
-              <div className="kv">
-                <span>{creatorLabel('artist', s.site, t('common.artist'))}</span>
-                <strong>{c?.artists.join(t('common.listSeparator')) || '—'}</strong>
-              </div>
-              <div className="kv small">
-                <span>{t('gallery.source')}</span>
-                <span>
-                  <span className={sourceClass(c?.source)}>{sourceLabel(c?.source)}</span>
-                  {c?.status === 'uncertain' && <span className="warn"> {t('common.needsReview')}</span>}
-                  {c?.status === 'notfound' && !isFileKey(galleryKey) && <span className="warn"> {t('gallery.notFound')}</span>}
-                  {c?.url && (
-                    <button className="link" onClick={() => api.openExternal(c.url!)}>
-                      {c.productTitle}
-                    </button>
-                  )}
-                </span>
-              </div>
-            </>
-          )}
-        </section>
-      )}
-
-      {b && (
-        <section className="box">
-          <div className="box-head">
-            <span>{t('tags.title')}</span>
-          </div>
-          <TagEditor value={b.tags ?? []} onChange={(tags) => api.setBookmarkTags(galleryKey, tags).catch((e) => toast(errorText(e)))} />
-          <div className="muted small">{t('tags.hint')}</div>
-        </section>
-      )}
+      {/* the work's creator first while it needs review (it could not be told for sure) */}
+      {b && reviewCreator && creatorBox}
 
       {b && (
         <section className="box">
@@ -274,6 +268,18 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
 
       <MarksBox galleryKey={galleryKey} onRead={onRead} />
 
+      {b && (
+        <section className="box">
+          <div className="box-head">
+            <span>{t('tags.title')}</span>
+          </div>
+          <TagEditor value={b.tags ?? []} onChange={(tags) => api.setBookmarkTags(galleryKey, tags).catch((e) => toast(errorText(e)))} />
+          {!b.tags?.length && <div className="muted small">{t('tags.hint')}</div>}
+        </section>
+      )}
+
+      {b && !reviewCreator && creatorBox}
+
       {isLocal && b && (
         <section className="box">
           <div className="box-head">
@@ -292,7 +298,7 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
         </section>
       )}
 
-      {s.description && <p className="description">{s.description}</p>}
+      {s.description && <Description text={s.description} />}
       <dl className="meta">
         {s.artists.length > 0 && (
           <>
@@ -502,5 +508,21 @@ function MarksBox({ galleryKey, onRead }: { galleryKey: string; onRead?(): void 
         ))}
       </ul>
     </section>
+  )
+}
+
+/** The work's own text: its first three lines, all of it with "read more" (short ones are shown whole) */
+function Description({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  const long = text.length > 160 || text.split('\n').length > 3
+  return (
+    <div className="description-wrap">
+      <p className={`description ${long && !open ? 'clamped' : ''}`}>{text}</p>
+      {long && (
+        <button className="link small" onClick={() => setOpen(!open)}>
+          {open ? t('gallery.readLess') : t('gallery.readMore')}
+        </button>
+      )}
+    </div>
   )
 }

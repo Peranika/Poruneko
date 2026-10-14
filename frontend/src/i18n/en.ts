@@ -452,6 +452,8 @@ export const en: Dict = {
     changeSeries: 'Change or remove the series',
     openSeries: 'Open this series on the bookmarks screen',
     marks: 'Marks',
+    readMore: 'Read more',
+    readLess: 'Show less',
     siteNames: 'Site artists and groups',
     siteNamesHint: 'Favorites uses these names to find new works',
     actions: {
