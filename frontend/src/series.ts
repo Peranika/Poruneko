@@ -1,8 +1,8 @@
 // Helpers for displaying and ordering series (groups of works such as sequels)
 import { isSpecialGroup, normalizeText } from './bookmarkList'
-import { bookmarkTitle } from './labels'
+import { bookmarkTitle, displayTitle } from './labels'
 import { loadString, saveString } from './storage'
-import type { Bookmark, Series } from './types'
+import type { Bookmark, GallerySummary, Series } from './types'
 
 /** Compare digits as numbers ("2" before "10") */
 const naturalCompare = (a: string, b: string) => a.localeCompare(b, 'ja', { numeric: true })
@@ -158,6 +158,32 @@ export function suggestSeriesFor(b: Bookmark, list: Series[], bookmarks: Map<str
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((x) => x.s)
+}
+
+/**
+ * The series a work not in one likely goes on (a new volume found in Favorites): its title close to the series' name
+ * or its works' titles, and a creator of it (the site's artist or group names, or the creator info) the same as one
+ * of the series' works'. undefined when none is close enough
+ */
+export function continuationOf(s: GallerySummary, list: Series[], bookmarks: Map<string, Bookmark>): Series | undefined {
+  const key = titleKey(displayTitle(s))
+  if (!key) return undefined
+  const names = new Set([...s.artists, ...s.groups].map(normalizeText).filter(Boolean))
+  if (!names.size) return undefined
+  let best: { s: Series; score: number } | undefined
+  for (const x of list) {
+    if (x.keys.includes(s.key)) return undefined
+    const members = seriesMembers(x, bookmarks)
+    const sameCreator = members.some((m) =>
+      [...m.summary.artists, ...m.summary.groups, m.creator.circle, ...m.creator.artists].some((n) => n && names.has(normalizeText(n)))
+    )
+    if (!sameCreator) continue
+    const name = normalizeText(x.name)
+    let score = name.length >= 2 && (key.includes(name) || name.includes(key)) ? 1 : prefixRatio(key, name)
+    for (const m of members) score = Math.max(score, prefixRatio(key, titleKey(bookmarkTitle(m))))
+    if (score >= 0.6 && (!best || score > best.score)) best = { s: x, score }
+  }
+  return best?.s
 }
 
 /** Filter by name (ignoring spelling variations) */

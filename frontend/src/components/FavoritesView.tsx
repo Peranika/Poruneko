@@ -7,6 +7,8 @@ import { defaultQuery, pageRangeKey, searchQuery, useApp, type PageRange } from 
 import { loadJSON, loadString, saveJSON, saveString } from '../storage'
 import type { FavoriteName, FavoritesResult, FeedStatus } from '../types'
 import { useFeedStatus } from '../feed'
+import { continuationOf } from '../series'
+import type { GallerySummary } from '../types'
 import { GalleryItem } from './GalleryItem'
 import { Icon } from './Icon'
 import { MultiFilter } from './MultiFilter'
@@ -344,6 +346,7 @@ export function FavoritesView({
                   key={s.key}
                   s={s}
                   layout={layout}
+                  badge={<SeriesHint s={s} />}
                   onOpen={() => nav.go({ name: 'gallery', key: s.key, summary: s, from: listSource(resetKey, load, page, r, 'favorites') })}
                   onSearch={(token) => nav.go({ name: 'browse', q: searchQuery(token, filters, site) })}
                 />
@@ -398,5 +401,39 @@ function FeedBar({ site, loaded, onShowNew }: { site: string; loaded?: FeedStatu
         </button>
       )}
     </div>
+  )
+}
+
+/**
+ * A work that may go on a series (a new volume): "+ series name" bookmarks it and adds it to the series' end, × says it
+ * does not (not suggested again)
+ */
+function SeriesHint({ s }: { s: GallerySummary }) {
+  const { series, bookmarks, settings, updateSettings, toggleBookmark, toast } = useApp()
+  const x = useMemo(() => continuationOf(s, series, bookmarks), [s, series, bookmarks])
+  if (!x || settings?.seriesDismissed?.includes(`${x.id}|${s.key}`)) return null
+  const add = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    try {
+      if (!bookmarks.has(s.key)) await toggleBookmark(s)
+      await api.addToSeries(x.id, [s.key])
+      toast(t('favorites.seriesAdded', { name: x.name }))
+    } catch (err) {
+      toast(String(err))
+    }
+  }
+  const dismiss = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    updateSettings({ seriesDismissed: [...(settings?.seriesDismissed ?? []), `${x.id}|${s.key}`].slice(-500) })
+  }
+  return (
+    <span className="series-hint" title={t('favorites.seriesHintTitle', { name: x.name })}>
+      <button onClick={(e) => void add(e)}>
+        <Icon name="book" size={12} /> {x.name}?
+      </button>
+      <button className="series-hint-no" onClick={dismiss} title={t('favorites.seriesHintNo')}>
+        ×
+      </button>
+    </span>
   )
 }

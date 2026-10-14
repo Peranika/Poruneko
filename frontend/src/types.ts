@@ -513,6 +513,8 @@ export interface Settings {
   backupDays?: number
   backupKeep?: number
   backupSecrets?: boolean
+  /** The series a work was said not to go on ("<series id>|<work key>"), so it is not suggested again */
+  seriesDismissed?: string[]
   /** The conditions saved on each tab of bookmarks (space -> conditions) */
   savedConds?: Record<string, SavedCond[]>
   /** How often each site's Favorites feed is checked (site -> settings) */

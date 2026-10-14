@@ -537,6 +537,8 @@ type Settings struct {
 	BackupKeep int `json:"backupKeep,omitempty"`
 	// BackupSecrets: backups hold the plugins' secret settings too (such as login cookies)
 	BackupSecrets bool `json:"backupSecrets,omitempty"`
+	// SeriesDismissed are the series works were said not to go on ("<series id>|<work key>"), not suggested again
+	SeriesDismissed []string `json:"seriesDismissed,omitempty"`
 	// SavedConds are the conditions the user saved on each tab of bookmarks (space -> conditions, as the screens
 	// write them: the backend only keeps them)
 	SavedConds map[string][]SavedCond `json:"savedConds,omitempty"`

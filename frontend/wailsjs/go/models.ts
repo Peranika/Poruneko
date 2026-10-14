@@ -1164,6 +1164,7 @@ export namespace model {
 	    backupDays?: number;
 	    backupKeep?: number;
 	    backupSecrets?: boolean;
+	    seriesDismissed?: string[];
 	    savedConds?: Record<string, Array<SavedCond>>;
 	    feedInfoMB?: number;
 	    pluginSettings: Record<string, any>;
@@ -1211,6 +1212,7 @@ export namespace model {
 	        this.backupDays = source["backupDays"];
 	        this.backupKeep = source["backupKeep"];
 	        this.backupSecrets = source["backupSecrets"];
+	        this.seriesDismissed = source["seriesDismissed"];
 	        this.savedConds = this.convertValues(source["savedConds"], Array<SavedCond>, true);
 	        this.feedInfoMB = source["feedInfoMB"];
 	        this.pluginSettings = source["pluginSettings"];
