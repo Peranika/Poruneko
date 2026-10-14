@@ -15,11 +15,11 @@ import { usePrefetchAll } from './usePrefetchAll'
 import { useSize } from './useSize'
 import { useWheelPaging } from './useWheelPaging'
 import { EdgeWorkCard, useEdgeWork, type EdgeWorkSource } from './EdgeWork'
-import { SlideProgress, SlideTimer, type SlideTimerState } from './Slideshow'
+import { SlideProgress, SlideTimer } from './Slideshow'
+import { slideshowCarried, useSlideshow } from './useSlideshow'
 import { nextRate, VideoTimeLeft } from './VideoControls'
 import { removeMark, setMark, setMarkJumper, useMarks } from '../../marks'
 import { ViewerBar } from './ViewerBar'
-import { pageFactor, viewFactor } from './pageComplexity'
 import { pageFiltersOf, preparePage } from './pageFilters'
 
 /** Spreads around the shown one whose filtered pages (moire reduction, sharpening) are prepared in advance (nearest first) */
@@ -66,12 +66,6 @@ export interface RangeControl {
   /** Input panel shown over the viewer (also shown in full screen) */
   panel?: ReactNode
 }
-
-/**
- * When the slideshow moves on to the next work, the new viewer continues it. The time is kept so that a stale flag
- * (no next work, so nothing was opened) does not start a slideshow later
- */
-let slideshowCarriedAt = 0
 
 export function Viewer(props: Props) {
   const {
@@ -120,10 +114,7 @@ export function Viewer(props: Props) {
   const [page, setPage] = useState(() => Math.min(Math.max(0, props.initialPage), Math.max(0, pages.length - 1)))
   const [showThumbs, setShowThumbs] = useState(false)
   // slideshow: turns to the next page every settings.slideSeconds seconds
-  const [slideshow, setSlideshow] = useState(() => Date.now() - slideshowCarriedAt < 10_000)
-  useEffect(() => {
-    slideshowCarriedAt = 0
-  }, [])
+  const [slideshow, setSlideshow] = useState(slideshowCarried)
   const thumbsBackdrop = useBackdropClose(() => setShowThumbs(false))
 
   // ---------------------------------------------------------------- Page range selection
@@ -214,99 +205,20 @@ export function Viewer(props: Props) {
   const prev = useCallback(() => step(-1), [step])
 
   // ---------------------------------------------------------------- Slideshow
-  // a short notice over the pages (the slideshow interval after changing it by key)
-  const [notice, setNotice] = useState<string | null>(null)
-  const noticeTimer = useRef(0)
-  const flash = useCallback((text: string) => {
-    setNotice(text)
-    window.clearTimeout(noticeTimer.current)
-    noticeTimer.current = window.setTimeout(() => setNotice(null), 1200)
-  }, [])
-  // the latest interval, read by the key handler
-  const slideSecondsRef = useRef(settings.slideSeconds || 5)
-  slideSecondsRef.current = settings.slideSeconds || 5
-  // start / stop by key, with the same notice as changing the interval
-  const slideshowRef = useRef(slideshow)
-  slideshowRef.current = slideshow
-  const toggleSlideshow = useCallback(() => {
-    const on = !slideshowRef.current
-    setSlideshow(on)
-    flash(on ? t('viewer.slideshowStarted', { n: slideSecondsRef.current }) : t('viewer.slideshowStopped'))
-  }, [flash])
-  const changeSlideSeconds = useCallback(
-    (d: 1 | -1) => {
-      const n = Math.min(3600, Math.max(1, slideSecondsRef.current + d))
-      onSettings({ slideSeconds: n })
-      flash(t('viewer.slideSecondsNow', { n }))
-    },
-    [onSettings, flash]
-  )
-  // jumpTo is declared below (scroll mode), so the slideshow reaches it through a ref
-  const jumpToRef = useRef<(p: number) => void>(() => {})
-  // the timer restarts whenever the page changes (also when turned by hand).
-  // When it started and its length are kept so the time left shown anywhere (toolbar, corner) stays in step with it
-  const [slideTimer, setSlideTimer] = useState<SlideTimerState>({ startedAt: 0, seconds: 5 })
-  // while a video is shown the slideshow waits for it to end instead of the timer (the video reports its length
-  // and its end through these)
-  const videoEnded = useRef<(() => void) | null>(null)
-  const videoLength = useRef<((seconds: number) => void) | null>(null)
-  useEffect(() => {
-    if (!slideshow) return
-    const base = Math.max(1, settings.slideSeconds || 5)
-    let cancelled = false
-    let id = 0
-    const advance = () => {
-      const atEnd = mode === 'scroll' ? page >= pages.length - 1 : !!spreads[spreads.length - 1]?.includes(page)
-      if (!atEnd) {
-        if (mode === 'scroll') jumpToRef.current(page + 1)
-        else next()
-      } else if (settings.slideNextWork && onNextWork) {
-        slideshowCarriedAt = Date.now()
-        setSlideshow(false)
-        onNextWork()
-      } else {
-        setSlideshow(false)
-      }
-    }
-    const start = (seconds: number) => {
-      if (cancelled) return
-      setSlideTimer({ startedAt: Date.now(), seconds })
-      id = window.setTimeout(advance, seconds * 1000)
-    }
-    const shownVideo = (mode === 'scroll' ? [page] : (spreads.find((s) => s.includes(page)) ?? [page])).some((i) => videos.has(i))
-    if (shownVideo) {
-      videoEnded.current = () => !cancelled && advance()
-      videoLength.current = (seconds) => !cancelled && setSlideTimer({ startedAt: Date.now(), seconds })
-    } else if (!settings.slideAuto) {
-      start(base)
-    } else {
-      // the interval follows how much there is on the shown pages (the set interval stands for a full view)
-      const shownNow = mode === 'scroll' ? [page] : (spreads.find((s) => s.includes(page)) ?? [page])
-      const urls = shownNow.map((i) => imageUrl(galleryKey, i))
-      void viewFactor(urls, mode === 'spread' ? 2 : 1).then((f) => start(Math.round(base * f * 10) / 10))
-      // measure the next pages meanwhile so turning to them does not wait
-      const last = Math.max(...shownNow)
-      for (let i = last + 1; i <= last + 2 && i < pages.length; i++) void pageFactor(imageUrl(galleryKey, i))
-    }
-    return () => {
-      cancelled = true
-      window.clearTimeout(id)
-      videoEnded.current = videoLength.current = null
-    }
-  }, [
+  const { notice, flash, toggleSlideshow, changeSlideSeconds, jumpToRef, slideTimer, videoEnded, videoLength } = useSlideshow({
     slideshow,
-    page,
+    setSlideshow,
+    settings,
+    onSettings,
     mode,
-    pages.length,
+    page,
+    pages,
     spreads,
     next,
-    settings.slideSeconds,
-    settings.slideNextWork,
-    settings.slideAuto,
     onNextWork,
     galleryKey,
     videos
-  ])
+  })
 
   // ---------------------------------------------------------------- Scroll mode
   const scroll = useMemo(() => scrollLayout(pages, fit, size), [pages, fit, size.w, size.h]) // eslint-disable-line react-hooks/exhaustive-deps
