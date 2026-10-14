@@ -763,6 +763,7 @@ export const ja = {
     hostRestartHint: 'この端末から接続している PC 上の Poruneko を再起動します',
     hostRestartConfirm: 'PC 上の Poruneko を再起動しますか？（ダウンロードは再起動後に続きから再開します）',
     hostRestarting: '再起動しています…戻り次第この画面を読み込み直します',
+    hostRestartFailed: 'PC のアプリが再起動しませんでした（理由は PC 側のログに残ります）',
     pluginHosts: '接続先: {hosts}',
     pluginFormats: 'Susie 書庫プラグイン（{formats}）',
     pluginDefault: '既定の{filter}',

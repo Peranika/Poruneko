@@ -7,10 +7,11 @@ import (
 	"time"
 )
 
-func waitForExit(pid int, limit time.Duration) {
+func waitForExit(pid int, limit time.Duration) bool {
 	for end := time.Now().Add(limit); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
 		if syscall.Kill(pid, 0) != nil {
-			return
+			return true
 		}
 	}
+	return false
 }

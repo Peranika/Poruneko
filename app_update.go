@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"log"
+	"time"
 
 	"poruneko/internal/apperr"
 	"poruneko/internal/update"
@@ -28,6 +29,13 @@ var appVersion = func() string {
 }()
 
 func (a *App) AppVersion() string { return appVersion }
+
+// startedAt is when this instance of the app started (Unix ms)
+var startedAt = time.Now().UnixMilli()
+
+// StartedAt is when this instance of the app started (Unix ms): a browser of remote access tells a restart by it
+// changing (a restart can take less than a second, too quick to see the app gone in between)
+func (a *App) StartedAt() int64 { return startedAt }
 
 // CheckUpdate checks whether a newer version exists (nil if not)
 func (a *App) CheckUpdate() (*update.Release, error) {

@@ -181,6 +181,8 @@ export function StartDownload(arg1:string):Promise<void>;
 
 export function StartDownloadWith(arg1:string,arg2:boolean,arg3:Array<number>):Promise<void>;
 
+export function StartedAt():Promise<number>;
+
 export function Suggest(arg1:string,arg2:string):Promise<Array<model.Suggestion>>;
 
 export function TagNamesJa():Promise<Record<string, string>>;

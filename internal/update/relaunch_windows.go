@@ -8,11 +8,12 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func waitForExit(pid int, limit time.Duration) {
+func waitForExit(pid int, limit time.Duration) bool {
 	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
 	if err != nil {
-		return // already gone
+		return true // already gone
 	}
 	defer windows.CloseHandle(h)
-	_, _ = windows.WaitForSingleObject(h, uint32(limit.Milliseconds()))
+	ev, _ := windows.WaitForSingleObject(h, uint32(limit.Milliseconds()))
+	return ev == windows.WAIT_OBJECT_0
 }

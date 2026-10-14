@@ -761,6 +761,7 @@ export const en: Dict = {
     hostRestartHint: 'Restarts Poruneko on the computer this device is connected to',
     hostRestartConfirm: 'Restart Poruneko on the computer? (Downloads carry on after the restart)',
     hostRestarting: 'Restarting… this screen reloads once it is back',
+    hostRestartFailed: 'The app on the computer did not restart (its log there tells why)',
     pluginHosts: 'connects to: {hosts}',
     pluginFormats: 'Susie archive plug-in ({formats})',
     pluginDefault: 'Default {filter}',

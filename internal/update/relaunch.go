@@ -20,14 +20,17 @@ func Relaunch(exe string) error {
 	return cmd.Start()
 }
 
-// WaitForPrevious waits (up to 30 seconds) for the instance that started this one to quit (at startup)
-func WaitForPrevious() {
+// WaitForPrevious waits (up to 30 seconds) for the instance that started this one to quit (at startup). pid is that
+// instance (0 when this one was not started by another), quit whether it did
+func WaitForPrevious() (pid int, quit bool) {
 	s := os.Getenv(afterEnv)
 	if s == "" {
-		return
+		return 0, true
 	}
 	_ = os.Unsetenv(afterEnv)
-	if pid, err := strconv.Atoi(s); err == nil {
-		waitForExit(pid, 30*time.Second)
+	pid, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, true
 	}
+	return pid, waitForExit(pid, 30*time.Second)
 }

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"log"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -98,6 +100,7 @@ func (s wailsShell) restart() error {
 	if err := update.Relaunch(exe); err != nil {
 		return err
 	}
+	log.Printf("[app] restarting: started %s, quitting this one", filepath.Base(exe))
 	s.quit()
 	return nil
 }

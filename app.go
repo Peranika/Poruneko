@@ -217,6 +217,8 @@ func (a *App) saveWindowState() {
 }
 
 func (a *App) shutdown(context.Context) {
+	log.Printf("[app] quitting")
+	defer log.Printf("[app] quit")
 	stopTray()
 	a.remote.Stop()
 	a.remoteAPI.Close()

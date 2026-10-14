@@ -354,6 +354,10 @@ export function StartDownloadWith(arg1, arg2, arg3) {
   return window['go']['main']['App']['StartDownloadWith'](arg1, arg2, arg3);
 }
 
+export function StartedAt() {
+  return window['go']['main']['App']['StartedAt']();
+}
+
 export function Suggest(arg1, arg2) {
   return window['go']['main']['App']['Suggest'](arg1, arg2);
 }

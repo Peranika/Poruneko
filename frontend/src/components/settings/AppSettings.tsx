@@ -10,20 +10,19 @@ import { RemoteSettings } from '../RemoteSettings'
 /** How long a restarting app may take to come back before the page reloads anyway (ms) */
 const HOST_RESTART_LIMIT = 60_000
 
-/** Waits for the app on the computer to restart: until it has gone and answers again (or long enough) */
-async function waitForHost(): Promise<void> {
+/**
+ * Waits for the app on the computer to restart: until it answers with another start time than before (it may be
+ * gone for less than a second, or a while). false when it still is the same instance after the limit
+ */
+async function waitForHost(before: number): Promise<boolean> {
   const start = Date.now()
-  let down = false
   while (Date.now() - start < HOST_RESTART_LIMIT) {
     await new Promise((r) => setTimeout(r, 700))
-    // any answer (a sign-in page included) means the app is there
-    const up = await fetch('/', { cache: 'no-store' }).then(
-      () => true,
-      () => false
-    )
-    if (!up) down = true
-    else if (down || Date.now() - start > 15_000) return
+    // no answer: it is still restarting
+    const now = await api.startedAt().catch(() => before)
+    if (now !== before) return true
   }
+  return false
 }
 
 /** Restarting the app on the computer (a browser of remote access only); the page reloads once it is back */
@@ -32,15 +31,22 @@ function HostRestart() {
   const [waiting, setWaiting] = useState(false)
   const restart = async () => {
     if (!confirm(t('settings.hostRestartConfirm'))) return
+    let before: number
     try {
+      before = await api.startedAt()
       await api.restartHost()
     } catch (e) {
       toast(errorText(e))
       return
     }
     setWaiting(true)
-    await waitForHost()
-    location.reload()
+    if (await waitForHost(before)) {
+      location.reload()
+      return
+    }
+    // the app went on running: it did not restart (its log on the computer tells why)
+    setWaiting(false)
+    toast(t('settings.hostRestartFailed'))
   }
   return (
     <div className="row-setting">

@@ -228,6 +228,8 @@ export const api = {
   applyFileNameFormat: (): Promise<number> => go.ApplyFileNameFormat(),
 
   appVersion: (): Promise<string> => go.AppVersion(),
+  /** When the app on the computer started (Unix ms): it changes with a restart */
+  startedAt: (): Promise<number> => go.StartedAt(),
   /** Check for a newer version (null if none) */
   checkUpdate: (): Promise<UpdateRelease | null> => go.CheckUpdate(),
   /** Install the newer version found and restart */

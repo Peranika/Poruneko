@@ -2,6 +2,7 @@ package io.github.peranika.poruneko
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -16,6 +17,9 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.webkit.JavascriptInterface
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -64,6 +68,35 @@ class MainActivity : Activity() {
 
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) showPanel(getString(R.string.unreachable, serverUrl, error.description))
+                }
+            }
+            // the page's alert / confirm / prompt (a WebView shows none of its own: confirm would answer "cancel"
+            // at once, and what it asks to confirm would never be done)
+            webChromeClient = object : WebChromeClient() {
+                override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
+                    dialog(message).setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                        .setOnCancelListener { result.confirm() }.show()
+                    return true
+                }
+
+                override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
+                    dialog(message).setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                        .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }
+                        .setOnCancelListener { result.cancel() }.show()
+                    return true
+                }
+
+                override fun onJsPrompt(view: WebView, url: String, message: String, defaultValue: String?, result: JsPromptResult): Boolean {
+                    val input = EditText(this@MainActivity).apply {
+                        setText(defaultValue ?: "")
+                        isSingleLine = true
+                        selectAll()
+                    }
+                    dialog(message).setView(input)
+                        .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm(input.text.toString()) }
+                        .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }
+                        .setOnCancelListener { result.cancel() }.show()
+                    return true
                 }
             }
             addJavascriptInterface(AndroidPage(), "PorunekoAndroid")
@@ -198,6 +231,10 @@ class MainActivity : Activity() {
             return if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(this@MainActivity).toString() else ""
         }
     }
+
+    /** A dialog with the page's message, in the system's dark theme like the app */
+    private fun dialog(message: String): AlertDialog.Builder =
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(message)
 
     private fun openURL(url: String) {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

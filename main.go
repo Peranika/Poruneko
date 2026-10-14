@@ -4,11 +4,13 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/logger"
@@ -38,7 +40,11 @@ func main() {
 		}
 		os.Setenv("PORUNEKO_DATA_DIR", dir)
 	} else {
-		update.WaitForPrevious() // when restarted, for the previous instance to quit
+		// when restarted, for the previous instance to quit. One that does not is told in the log: this one hands
+		// over to it below and quits before its own log is set up
+		if pid, quit := update.WaitForPrevious(); !quit {
+			logEarly(fmt.Sprintf("[app] restarted, but the instance before (pid %d) did not quit in 30 s: handing over to it", pid))
+		}
 	}
 	instanceID := instanceID()
 	if !generatingBindings {
@@ -139,6 +145,17 @@ func webviewDataDir() string {
 	}
 	_ = os.Remove(oldDir) // removed if empty
 	return dir
+}
+
+// logEarly adds a line to the log before it is set up (the same file and time format)
+func logEarly(line string) {
+	path := filepath.Join(store.DataDir(), "poruneko.log")
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "%s %s\n", time.Now().Format("15:04:05"), line)
 }
 
 // setupLog also writes the log to poruneko.log in the data folder (recreated when it exceeds 5MB)
