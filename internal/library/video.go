@@ -145,7 +145,7 @@ func rangeGet(ctx context.Context, url string, headers map[string]string, from i
 		}
 		return fail(errNotThePart)
 	default:
-		return fail(&netx.HTTPError{Status: res.StatusCode, URL: url})
+		return fail(&netx.HTTPError{Status: res.StatusCode, URL: url, Header: res.Header})
 	}
 	body, stop := netx.StallReader(res.Body, videoStall, cancel)
 	return &rangeBody{Reader: body, Start: start, Total: total, close: func() { stop(); res.Body.Close(); cancel() }}, nil

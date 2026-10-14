@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -33,7 +34,28 @@ type HTTPError struct {
 	Header http.Header
 }
 
-func (e *HTTPError) Error() string { return fmt.Sprintf("HTTP %d: %s", e.Status, e.URL) }
+func (e *HTTPError) Error() string {
+	if g := e.Guard(); g != "" {
+		return fmt.Sprintf("HTTP %d (refused by %s): %s", e.Status, g, e.URL)
+	}
+	return fmt.Sprintf("HTTP %d: %s", e.Status, e.URL)
+}
+
+// Guard is the name of the service in front of the site that answered in its place ("ddos-guard", "cloudflare"),
+// told by its headers; "" when the site itself answered or it cannot be told
+func (e *HTTPError) Guard() string {
+	if e.Header == nil {
+		return ""
+	}
+	server := strings.ToLower(e.Header.Get("Server"))
+	switch {
+	case strings.Contains(server, "ddos-guard"):
+		return "ddos-guard"
+	case strings.Contains(server, "cloudflare") && e.Header.Get("Cf-Mitigated") != "":
+		return "cloudflare"
+	}
+	return ""
+}
 
 // IsStatus reports whether err is an HTTPError with the given status
 func IsStatus(err error, codes ...int) bool {

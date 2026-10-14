@@ -303,7 +303,7 @@ func saveURL(ctx context.Context, url string, headers map[string]string, path st
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return &netx.HTTPError{Status: res.StatusCode, URL: url}
+		return &netx.HTTPError{Status: res.StatusCode, URL: url, Header: res.Header}
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
