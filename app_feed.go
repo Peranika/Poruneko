@@ -144,6 +144,17 @@ func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedS
 	if ids, err = a.feedFiltered(ctx, id, src, q.Filters, ids); err != nil {
 		return nil, err
 	}
+	// the works found new, in the whole list: counted, and the only ones listed when asked
+	fresh := a.feed.Fresh(id, ids)
+	if q.OnlyFresh {
+		kept := ids[:0:0]
+		for _, k := range ids {
+			if fresh[k] {
+				kept = append(kept, k)
+			}
+		}
+		ids = kept
+	}
 	from := min((page-1)*feedPerPage, len(ids))
 	shown := ids[from:min(from+feedPerPage, len(ids))]
 	items, failed, err := a.feed.Summaries(ctx, id, src, shown)
@@ -162,13 +173,11 @@ func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedS
 	res.FilterPages(q.MinPages, q.MaxPages)
 	res.FilterStats(browseSpec(id), q.Filters, a.ownerValues(id, q.Filters, res.Items))
 	status := a.feed.Status(id)
-	out := &model.FavoritesResult{ListResult: *res, Names: names, Feed: &status}
-	ids = ids[:0:0]
+	out := &model.FavoritesResult{ListResult: *res, Names: names, Feed: &status, FreshTotal: len(fresh)}
 	for _, g := range res.Items {
-		ids = append(ids, g.ID)
-	}
-	for k := range a.feed.Fresh(id, ids) {
-		out.Fresh = append(out.Fresh, model.MakeKey(id, k))
+		if fresh[g.ID] {
+			out.Fresh = append(out.Fresh, model.MakeKey(id, g.ID))
+		}
 	}
 	return out, nil
 }

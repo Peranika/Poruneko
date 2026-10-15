@@ -10,7 +10,7 @@ import { Icon } from './Icon'
 import { ReadBar, ReadLabel, useIsRead } from './ReadMark'
 import { bookmarkedVersion } from '../versions'
 
-// the fresh works looked at (hovered) in this session: no longer marked
+// the fresh works opened in this session: no longer marked
 const lookedAt = new Set<string>()
 
 export function BookmarkButton({ s, large = false }: { s: GallerySummary; large?: boolean }) {
@@ -102,7 +102,7 @@ interface Props {
   onSearch(token: string): void
   /** A small mark at the top left of the thumbnail (grid) or before the title (list) */
   badge?: ReactNode
-  /** Found new when the list was opened: framed until hovered */
+  /** Found new when the list was opened: marked until opened */
   fresh?: boolean
 }
 
@@ -111,14 +111,18 @@ export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSear
   const { bookmarks, nav } = useApp()
   const [looked, setLooked] = useState(() => lookedAt.has(s.key))
   const isFresh = !!fresh && !looked
-  const freshProps = isFresh
-    ? {
-        onMouseEnter: () => {
-          lookedAt.add(s.key)
-          setLooked(true)
-        }
-      }
-    : {}
+  const open = () => {
+    if (isFresh) {
+      lookedAt.add(s.key)
+      setLooked(true)
+    }
+    onOpen()
+  }
+  const freshMark = isFresh && (
+    <span className="fresh-mark" title={t('galleryItem.freshTitle')}>
+      {t('galleryItem.fresh')}
+    </span>
+  )
   const read = useIsRead(s.key)
   const b = bookmarks.get(s.key)
   // a name opens the plugin's screen for it if there is one (a user's posts...), otherwise a search
@@ -145,13 +149,7 @@ export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSear
 
   if (layout === 'grid') {
     return (
-      <div
-        className={`card ${read ? 'is-read' : ''} ${isFresh ? 'fresh' : ''}`}
-        onClick={onOpen}
-        data-card={s.key}
-        tabIndex={-1}
-        {...freshProps}
-      >
+      <div className={`card ${read ? 'is-read' : ''} ${isFresh ? 'fresh' : ''}`} onClick={open} data-card={s.key} tabIndex={-1}>
         <div className="thumb">
           <img src={thumbUrl(s.key)} loading="lazy" alt="" />
           <span className="pages">
@@ -166,7 +164,12 @@ export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSear
           </span>
           <ReadBar k={s.key} />
           <BookmarkButton s={s} />
-          {badge && <div className="thumb-tl">{badge}</div>}
+          {(badge || freshMark) && (
+            <div className="thumb-tl">
+              {freshMark}
+              {badge}
+            </div>
+          )}
         </div>
         <div className="card-body">
           <div className="title" title={b ? bookmarkTitle(b) : displayTitle(s)}>
@@ -199,19 +202,14 @@ export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSear
   const femaleMale = s.tags.filter((t) => t.ns !== 'tag')
   const plain = s.tags.filter((t) => t.ns === 'tag')
   return (
-    <div
-      className={`row ${read ? 'is-read' : ''} ${isFresh ? 'fresh' : ''}`}
-      onClick={onOpen}
-      data-card={s.key}
-      tabIndex={-1}
-      {...freshProps}
-    >
+    <div className={`row ${read ? 'is-read' : ''} ${isFresh ? 'fresh' : ''}`} onClick={open} data-card={s.key} tabIndex={-1}>
       <div className="thumb">
         <img src={thumbUrl(s.key)} loading="lazy" alt="" />
         <ReadBar k={s.key} />
       </div>
       <div className="row-body">
         <div className="row-head">
+          {freshMark}
           {badge}
           <span className="type" style={typeStyle(s.type)}>
             {optionLabel('type', s.type)}

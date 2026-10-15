@@ -328,7 +328,9 @@ export const ja = {
     feedCheckAllTitle: '確認の時期が来ていない作者も含めて、全員の新着を今すぐ確認します（サイトに合わせた速さで進みます）',
     feedChecking: '確認中 {done} / {total} 人',
     feedShowNew: '新着 {n} 件を表示',
-    feedShowNewTitle: 'この画面を開いてから見つかった作品を加えて、一覧を読み直します'
+    feedShowNewTitle: 'この画面を開いてから見つかった作品を加えて読み直し、新着だけを表示します',
+    onlyNew: '新着だけ表示（{n} 件）',
+    onlyNewTitle: 'お気に入りを開いたときに新しく見つかっていた作品だけを表示します'
   },
 
   read: {
@@ -471,6 +473,8 @@ export const ja = {
   },
 
   galleryItem: {
+    fresh: 'NEW',
+    freshTitle: 'お気に入りを開いたときに新しく見つかっていた作品です（開くと印が消えます）',
     bookmark: 'ブックマーク',
     unbookmark: 'ブックマーク解除',
     bookmarked: 'ブックマーク済',

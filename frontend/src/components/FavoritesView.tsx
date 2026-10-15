@@ -52,6 +52,8 @@ export function FavoritesView({
   const [pages, setPages] = useState<PageRange>(() => loadJSON<PageRange>(pageRangeKey('fav', site), {}))
   // leave out the artists of bookmarked anthologies and magazines
   const [excludeCollective, setExcludeCollective] = useState(() => loadString('fav.noCollective', '0') === '1')
+  // only the works found new (on a site whose Favorites is a feed; not kept across visits)
+  const [onlyNew, setOnlyNew] = useState(false)
   const [layout, setLayout] = useListLayout()
   const [thumbSize, setThumbSize] = useThumbSize('favorites')
   // refetch when the Favorites targets (each bookmark's site artists and groups) change
@@ -74,7 +76,8 @@ export function FavoritesView({
     hideBookmarked,
     excludeCollective,
     minPages: pages.minPages,
-    maxPages: pages.maxPages
+    maxPages: pages.maxPages,
+    onlyFresh: onlyNew
   }
   // read again with the works the site's feed found since (its "show new" button)
   const [reloads, setReloads] = useState(0)
@@ -322,7 +325,15 @@ export function FavoritesView({
             <FeedBar
               site={site}
               loaded={res?.feed}
+              freshTotal={res?.freshTotal ?? 0}
+              onlyNew={onlyNew}
+              onOnlyNew={(on) => {
+                setOnlyNew(on)
+                if (page !== 1) go({ page: 1 })
+              }}
               onShowNew={() => {
+                // read again with them, and show only those found new so they are not lost among the rest
+                setOnlyNew(true)
                 setReloads((n) => n + 1)
                 if (page !== 1) go({ page: 1 })
               }}
@@ -368,7 +379,21 @@ export function FavoritesView({
  * How the site's feed stands, above its works: creators being taken in, a pause the site asked for, the works found
  * since the list was read (to read it again with them), and checking everyone now
  */
-function FeedBar({ site, loaded, onShowNew }: { site: string; loaded?: FeedStatus; onShowNew(): void }) {
+function FeedBar({
+  site,
+  loaded,
+  freshTotal,
+  onlyNew,
+  onOnlyNew,
+  onShowNew
+}: {
+  site: string
+  loaded?: FeedStatus
+  freshTotal: number
+  onlyNew: boolean
+  onOnlyNew(on: boolean): void
+  onShowNew(): void
+}) {
   const live = useFeedStatus(site)
   const s = live ?? loaded
   if (!s) return null
@@ -387,6 +412,13 @@ function FeedBar({ site, loaded, onShowNew }: { site: string; loaded?: FeedStatu
         </span>
       )}
       <div className="spacer" />
+      {/* the works found new when the list was read: they stay counted here after the tab's count is gone */}
+      {(freshTotal > 0 || onlyNew) && (
+        <label className="check" title={t('favorites.onlyNewTitle')}>
+          <input type="checkbox" checked={onlyNew} onChange={(e) => onOnlyNew(e.target.checked)} />
+          {t('favorites.onlyNew', { n: freshTotal })}
+        </label>
+      )}
       {s.new > 0 && (
         <button className="btn small primary" title={t('favorites.feedShowNewTitle')} onClick={onShowNew}>
           {t('favorites.feedShowNew', { n: s.new })}

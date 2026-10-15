@@ -327,7 +327,9 @@ export const en: Dict = {
     feedCheckAllTitle: 'Checks every creator for new works now, even those not due yet (at the pace the site allows)',
     feedChecking: 'Checking {done} / {total}',
     feedShowNew: 'Show {n} new',
-    feedShowNewTitle: 'Reads the list again with the works found since this screen was opened'
+    feedShowNewTitle: 'Reads the list again with the works found since this screen was opened, showing only the new ones',
+    onlyNew: 'Only new ({n})',
+    onlyNewTitle: 'Shows only the works that were newly found when Favorites was opened'
   },
 
   history: {
@@ -470,6 +472,8 @@ export const en: Dict = {
   },
 
   galleryItem: {
+    fresh: 'NEW',
+    freshTitle: 'Newly found when Favorites was opened (the mark goes once it is opened)',
     bookmark: 'Bookmark',
     unbookmark: 'Remove bookmark',
     bookmarked: 'Bookmarked',

@@ -17,6 +17,8 @@ type FavoritesQuery struct {
 	// MinPages / MaxPages filter by page count like the browse list (0 for no limit)
 	MinPages int `json:"minPages,omitempty"`
 	MaxPages int `json:"maxPages,omitempty"`
+	// OnlyFresh lists only the works found new when Favorites was opened (a site whose Favorites is a feed)
+	OnlyFresh bool `json:"onlyFresh,omitempty"`
 }
 
 // FavoriteName is an artist or group searched by Favorites
@@ -49,6 +51,8 @@ type FavoritesResult struct {
 	Feed *FeedStatus `json:"feed,omitempty"`
 	// Fresh are the keys of the works listed that were found new when Favorites was opened (marked till looked at)
 	Fresh []string `json:"fresh,omitempty"`
+	// FreshTotal is how many of the whole list (not only this page) are fresh
+	FreshTotal int `json:"freshTotal,omitempty"`
 }
 
 // FeedWork is a work of a creator's feed, as a site plugin gives it

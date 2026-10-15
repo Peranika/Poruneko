@@ -301,8 +301,12 @@ select { cursor: pointer; }
 }
 .card .bookmark-btn { position: absolute; top: 6px; right: 6px; width: var(--overlay); }
 .card .bookmark-btn.on { color: var(--accent); }
-/* a work found new in Favorites: framed until hovered */
+/* a work found new in Favorites: framed and marked NEW until opened */
 .card.fresh .thumb, .row.fresh { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fresh-mark {
+  flex-shrink: 0; padding: 1px 7px; border-radius: 6px; font-size: 0.7143rem; font-weight: 700; letter-spacing: 0.04em;
+  background: var(--accent); color: var(--on-accent);
+}
 /* another version of the work is bookmarked: the bookmark outlined in the accent */
 .bookmark-btn.other { color: var(--accent); opacity: 0.75; }
 .card .bookmark-btn:hover, .card .tag-add:hover, .history-item .history-remove:hover { background: var(--accent); color: var(--on-accent); }
