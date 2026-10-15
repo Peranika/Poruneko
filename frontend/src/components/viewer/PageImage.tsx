@@ -148,7 +148,8 @@ const VOLUME_KEY = 'viewer.volume'
 /**
  * A page that is a video, played from the start when shown. It has no controls of its own: the viewer's toolbar
  * controls it (onElement hands the element over) and a click plays or pauses it (onToggle). It loops unless onEnded is given
- * (the slideshow then turns the page when it ends)
+ * (the slideshow then turns the page when it ends). A browser that does not let it play with sound (on another
+ * device, through the remote) plays it muted; onStuck: it cannot play even so, or does not load
  */
 export function PageVideo({
   src,
@@ -158,6 +159,7 @@ export function PageVideo({
   marker,
   onEnded,
   onDuration,
+  onStuck,
   onElement,
   onToggle
 }: {
@@ -168,12 +170,17 @@ export function PageVideo({
   marker?: string
   onEnded?(): void
   onDuration?(seconds: number): void
+  onStuck?(): void
   onElement?(el: HTMLVideoElement | null): void
   /** It was played (true) or paused by a click on it */
   onToggle?(playing: boolean): void
 }) {
   const [state, setState] = useState<'loading' | 'ok' | 'err'>('loading')
   const ref = useRef<HTMLVideoElement>(null)
+  // muted because the browser would not play it with sound (not kept as the volume chosen)
+  const autoMuted = useRef(false)
+  const stuckRef = useRef(onStuck)
+  stuckRef.current = onStuck
   useEffect(() => {
     const v = ref.current
     if (!v) return
@@ -182,6 +189,13 @@ export function PageVideo({
       v.volume = Math.min(1, Math.max(0, saved.volume))
       v.muted = saved.muted
     }
+    v.play().catch((e: unknown) => {
+      if ((e as Error)?.name !== 'NotAllowedError') return
+      if (v.muted) return void stuckRef.current?.()
+      autoMuted.current = true
+      v.muted = true
+      v.play().catch(() => stuckRef.current?.())
+    })
     onElement?.(v)
     return () => onElement?.(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -198,9 +212,15 @@ export function PageVideo({
         preload="auto"
         onLoadedData={() => setState('ok')}
         onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && onDuration?.(e.currentTarget.duration)}
-        onError={() => setState('err')}
+        onError={() => {
+          setState('err')
+          onStuck?.()
+        }}
         onEnded={onEnded}
-        onVolumeChange={(e) => saveJSON(VOLUME_KEY, { volume: e.currentTarget.volume, muted: e.currentTarget.muted })}
+        onVolumeChange={(e) => {
+          if (autoMuted.current) return void (autoMuted.current = false)
+          saveJSON(VOLUME_KEY, { volume: e.currentTarget.volume, muted: e.currentTarget.muted })
+        }}
         onClick={(e) => {
           e.stopPropagation()
           const v = e.currentTarget

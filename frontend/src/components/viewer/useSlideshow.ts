@@ -84,9 +84,10 @@ export function useSlideshow({
   // When it started and its length are kept so the time left shown anywhere (toolbar, corner) stays in step with it
   const [slideTimer, setSlideTimer] = useState<SlideTimerState>({ startedAt: 0, seconds: 5 })
   // while a video is shown the slideshow waits for it to end instead of the timer (the video reports its length
-  // and its end through these)
+  // and its end through these, and that it will not play: the timer then goes on as for a picture)
   const videoEnded = useRef<(() => void) | null>(null)
   const videoLength = useRef<((seconds: number) => void) | null>(null)
+  const videoStuck = useRef<((index: number) => void) | null>(null)
   useEffect(() => {
     if (!slideshow) return
     const base = Math.max(1, settings.slideSeconds || 5)
@@ -110,25 +111,30 @@ export function useSlideshow({
       setSlideTimer({ startedAt: Date.now(), seconds })
       id = window.setTimeout(advance, seconds * 1000)
     }
-    const shownVideo = (mode === 'scroll' ? [page] : (spreads.find((s) => s.includes(page)) ?? [page])).some((i) => videos.has(i))
+    const shown = mode === 'scroll' ? [page] : (spreads.find((s) => s.includes(page)) ?? [page])
+    const shownVideo = shown.some((i) => videos.has(i))
     if (shownVideo) {
       videoEnded.current = () => !cancelled && advance()
       videoLength.current = (seconds) => !cancelled && setSlideTimer({ startedAt: Date.now(), seconds })
+      videoStuck.current = (index) => {
+        if (!shown.includes(index)) return
+        videoStuck.current = null
+        start(base)
+      }
     } else if (!settings.slideAuto) {
       start(base)
     } else {
       // the interval follows how much there is on the shown pages (the set interval stands for a full view)
-      const shownNow = mode === 'scroll' ? [page] : (spreads.find((s) => s.includes(page)) ?? [page])
-      const urls = shownNow.map((i) => imageUrl(galleryKey, i))
+      const urls = shown.map((i) => imageUrl(galleryKey, i))
       void viewFactor(urls, mode === 'spread' ? 2 : 1).then((f) => start(Math.round(base * f * 10) / 10))
       // measure the next pages meanwhile so turning to them does not wait
-      const last = Math.max(...shownNow)
+      const last = Math.max(...shown)
       for (let i = last + 1; i <= last + 2 && i < pages.length; i++) void pageFactor(imageUrl(galleryKey, i))
     }
     return () => {
       cancelled = true
       window.clearTimeout(id)
-      videoEnded.current = videoLength.current = null
+      videoEnded.current = videoLength.current = videoStuck.current = null
     }
   }, [
     slideshow,
@@ -144,5 +150,5 @@ export function useSlideshow({
     galleryKey,
     videos
   ])
-  return { notice, flash, toggleSlideshow, changeSlideSeconds, jumpToRef, slideTimer, videoEnded, videoLength }
+  return { notice, flash, toggleSlideshow, changeSlideSeconds, jumpToRef, slideTimer, videoEnded, videoLength, videoStuck }
 }

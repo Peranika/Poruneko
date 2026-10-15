@@ -207,7 +207,7 @@ export function Viewer(props: Props) {
   const prev = useCallback(() => step(-1), [step])
 
   // ---------------------------------------------------------------- Slideshow
-  const { notice, flash, toggleSlideshow, changeSlideSeconds, jumpToRef, slideTimer, videoEnded, videoLength } = useSlideshow({
+  const { notice, flash, toggleSlideshow, changeSlideSeconds, jumpToRef, slideTimer, videoEnded, videoLength, videoStuck } = useSlideshow({
     slideshow,
     setSlideshow,
     settings,
@@ -668,6 +668,7 @@ export function Viewer(props: Props) {
         h={h}
         onEnded={slideshow ? () => videoEnded.current?.() : undefined}
         onDuration={(sec) => videoLength.current?.(sec)}
+        onStuck={() => videoStuck.current?.(i)}
         onElement={(el) => onVideoElement(i, el)}
         onToggle={onVideoToggle}
       />
