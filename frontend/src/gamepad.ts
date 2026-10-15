@@ -52,6 +52,9 @@ let stop: (() => void) | null = null
 /** The pad chosen in the settings (empty: any) */
 let chosen = ''
 
+/** Whether this browser gives gamepads to the page (only to secure pages: not through the remote's http) */
+export const padsReadable = (): boolean => typeof navigator.getGamepads === 'function' && window.isSecureContext
+
 /** The pads connected now (each id once) */
 export function connectedPads(): string[] {
   try {

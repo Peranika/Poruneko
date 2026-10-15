@@ -507,7 +507,9 @@ export const en: Dict = {
     gamepad: 'Use a gamepad',
     gamepadHint: 'When on, gamepad buttons can be bound (the D-pad and A move in lists by default)',
     gamepadUse: 'Gamepad used',
-    gamepadUseHint: 'A pad is listed once a button of it is pressed. One pad may be listed twice: choosing either keeps it from acting twice',
+    gamepadUseHint:
+      'A pad is listed once a button of it is pressed. One pad may be listed twice: choosing either keeps it from acting twice',
+    gamepadUnreadable: 'This browser cannot read gamepads (browsers give them only to pages opened by https)',
     gamepadAny: 'Any (the standard ones first)',
     gamepadAbsent: '{name} (not connected)',
     mouseGestures: 'Mouse gestures',

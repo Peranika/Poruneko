@@ -14,6 +14,8 @@ export const DEVICE_KEYS = [
   'keybindings',
   'gestures',
   'mouseGestures',
+  'gamepad',
+  'gamepadId',
   'infiniteScroll',
   'siteLoadMore',
   'siteScreens',

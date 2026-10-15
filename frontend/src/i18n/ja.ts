@@ -509,6 +509,7 @@ export const ja = {
     gamepadHint: 'オンのとき、パッドのボタンを割り当てて使えます（一覧の移動は十字キーと A が既定）',
     gamepadUse: '使うパッド',
     gamepadUseHint: 'パッドはボタンを一度押すと並びます。1台のパッドが2つ並ぶことがあり、そのときはどちらかを選ぶと二重に動きません',
+    gamepadUnreadable: 'このブラウザはパッドを読めません（ブラウザは https で開いた画面にしかパッドを渡しません）',
     gamepadAny: '自動（標準の配置のものを優先）',
     gamepadAbsent: '{name}（未接続）',
     mouseGestures: 'マウスジェスチャ',

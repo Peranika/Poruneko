@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { connectedPads, onPad, onPadsChange } from '../gamepad'
+import { connectedPads, onPad, onPadsChange, padsReadable } from '../gamepad'
 import {
   ACTIONS,
   clashes,
@@ -119,6 +119,7 @@ export function KeybindingSettings() {
         </span>
         <input type="checkbox" checked={settings.gamepad} onChange={(e) => updateSettings({ gamepad: e.target.checked })} />
       </label>
+      {settings.gamepad && !padsReadable() && <p className="muted small">{t('keys.gamepadUnreadable')}</p>}
       {settings.gamepad && (
         <label className="row-setting">
           <span>
