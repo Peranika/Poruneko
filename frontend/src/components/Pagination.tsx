@@ -10,7 +10,7 @@ export function Pagination({ page, pages, onPage }: { page: number; pages: numbe
   const sorted = [...nums].sort((a, b) => a - b)
   return (
     <div className="pagination">
-      <button disabled={page <= 1} onClick={() => onPage(page - 1)}>
+      <button disabled={page <= 1} onClick={() => onPage(page - 1)} data-nav="prev">
         <Icon name="back" size={16} />
       </button>
       {sorted.map((n, i) => (
@@ -21,7 +21,7 @@ export function Pagination({ page, pages, onPage }: { page: number; pages: numbe
           </button>
         </span>
       ))}
-      <button disabled={page >= pages} onClick={() => onPage(page + 1)}>
+      <button disabled={page >= pages} onClick={() => onPage(page + 1)} data-nav="next">
         <Icon name="forward" size={16} />
       </button>
       <input

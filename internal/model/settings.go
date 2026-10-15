@@ -136,6 +136,8 @@ type Settings struct {
 	RememberScreen bool `json:"rememberScreen"`
 	// MouseGestures enables "hold right + left click to go back / hold left + right click to go forward"
 	MouseGestures bool `json:"mouseGestures"`
+	// Gamepad takes the buttons of a gamepad (bound in Keybindings; off: a gamepad is not read at all)
+	Gamepad bool `json:"gamepad"`
 	// LibraryIgnored are the archives (relative to the library folder) the user removed from the library;
 	// scans skip them
 	LibraryIgnored []string `json:"libraryIgnored"`

@@ -48,12 +48,16 @@ function held(pad: Gamepad): string[] {
   return out
 }
 
-let started = false
+let stop: (() => void) | null = null
 
-/** Starts reading gamepads (once; nothing where the browser has no gamepads) */
-export function startGamepads(): void {
-  if (started || typeof navigator.getGamepads !== 'function') return
-  started = true
+/** Starts or stops reading gamepads (the setting; nothing where the browser has no gamepads) */
+export function setGamepads(on: boolean): void {
+  if (!on) {
+    stop?.()
+    stop = null
+    return
+  }
+  if (stop || typeof navigator.getGamepads !== 'function') return
   // what was held at the last frame, by pad and name: when it went down and when it was last sent
   const down = new Map<string, { since: number; sent: number }>()
   let frame = 0
@@ -95,6 +99,11 @@ export function startGamepads(): void {
   window.addEventListener('gamepadconnected', wake)
   // a pad connected before the page was opened is told once a button is pressed; one already known is read at once
   wake()
+  stop = () => {
+    window.removeEventListener('gamepadconnected', wake)
+    cancelAnimationFrame(frame)
+    frame = 0
+  }
 }
 
 /** Listens to gamepad button presses; returns the function that stops listening */

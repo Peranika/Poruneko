@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { onPad } from '../gamepad'
-import { ACTIONS, comboFromKey, comboFromMouse, comboLabel, effectiveBindings, type ActionGroup, type ActionId } from '../keybindings'
+import {
+  ACTIONS,
+  clashes,
+  comboFromKey,
+  comboFromMouse,
+  comboLabel,
+  effectiveBindings,
+  type ActionGroup,
+  type ActionId
+} from '../keybindings'
 import { t } from '../i18n'
 import { useApp } from '../state'
 import { Icon } from './Icon'
@@ -18,7 +27,9 @@ const SECTIONS: { title: string; groups: { id: ActionGroup; label: string }[] }[
       { id: 'video', label: t('keys.groups.video') }
     ]
   },
-  { title: t('keys.groups.global'), groups: [{ id: 'global', label: '' }] }
+  { title: t('keys.groups.global'), groups: [{ id: 'global', label: '' }] },
+  // shown with the gamepad turned on
+  { title: t('keys.groups.list'), groups: [{ id: 'list', label: '' }] }
 ]
 
 /** An action's name with its note in parentheses split off, so the note can be shown lighter */
@@ -43,9 +54,10 @@ export function KeybindingSettings() {
 
   const assign = (action: ActionId, combo: string) => {
     const next = { ...bindings }
-    // remove the key from any other action using it
+    // remove the key from any other action using it (where both are used)
+    const def = ACTIONS.find((a) => a.id === action)!
     for (const a of ACTIONS) {
-      if (a.id !== action && next[a.id].includes(combo)) {
+      if (a.id !== action && clashes(a, def) && next[a.id].includes(combo)) {
         next[a.id] = next[a.id].filter((c) => c !== combo)
         toast(t('keys.moved', { combo: comboLabel(combo), action: a.label }))
       }
@@ -97,7 +109,14 @@ export function KeybindingSettings() {
 
   return (
     <>
-      {SECTIONS.map((section) => (
+      <label className="row-setting">
+        <span>
+          {t('keys.gamepad')}
+          <small className="muted">{t('keys.gamepadHint')}</small>
+        </span>
+        <input type="checkbox" checked={settings.gamepad} onChange={(e) => updateSettings({ gamepad: e.target.checked })} />
+      </label>
+      {SECTIONS.filter((s) => settings.gamepad || s.groups[0].id !== 'list').map((section) => (
         <div key={section.title} className="keymap-section">
           <div className="keymap-section-title">{section.title}</div>
           {section.groups.map((group) => (

@@ -1,5 +1,5 @@
 // Key bindings (changeable in the settings): keys, mouse buttons 3 to 5, and gamepad buttons ("Pad:A", gamepad.ts;
-// none bound by default)
+// bound by default only to move in lists, used with the gamepad turned on)
 import { isPadCombo, padLabel } from './gamepad'
 import { t } from './i18n'
 
@@ -31,8 +31,13 @@ export type ActionId =
   | 'videoSlower'
   | 'back'
   | 'forward'
+  | 'listUp'
+  | 'listDown'
+  | 'listLeft'
+  | 'listRight'
+  | 'listOpen'
 
-export type ActionGroup = 'page' | 'display' | 'bookmark' | 'mark' | 'slideshow' | 'video' | 'global'
+export type ActionGroup = 'page' | 'display' | 'bookmark' | 'mark' | 'slideshow' | 'video' | 'global' | 'list'
 
 export interface ActionDef {
   id: ActionId
@@ -69,8 +74,21 @@ export const ACTIONS: ActionDef[] = [
   { id: 'videoFaster', label: t('keys.actions.videoFaster'), group: 'video', defaults: [] },
   { id: 'videoSlower', label: t('keys.actions.videoSlower'), group: 'video', defaults: [] },
   { id: 'back', label: t('keys.actions.back'), group: 'global', defaults: ['Alt+ArrowLeft', 'MouseBack'] },
-  { id: 'forward', label: t('keys.actions.forward'), group: 'global', defaults: ['Alt+ArrowRight', 'MouseForward'] }
+  { id: 'forward', label: t('keys.actions.forward'), group: 'global', defaults: ['Alt+ArrowRight', 'MouseForward'] },
+  // moving in a list with a gamepad (used only with the gamepad on; the arrow keys and Enter always do the same)
+  { id: 'listUp', label: t('keys.actions.listUp'), group: 'list', defaults: ['Pad:Up'] },
+  { id: 'listDown', label: t('keys.actions.listDown'), group: 'list', defaults: ['Pad:Down'] },
+  { id: 'listLeft', label: t('keys.actions.listLeft'), group: 'list', defaults: ['Pad:Left'] },
+  { id: 'listRight', label: t('keys.actions.listRight'), group: 'list', defaults: ['Pad:Right'] },
+  { id: 'listOpen', label: t('keys.actions.listOpen'), group: 'list', defaults: ['Pad:A'] }
 ]
+
+/**
+ * Whether two actions cannot share a key: the list's actions are used out of the viewer and the viewer's in it, so
+ * only the app-wide ones clash with both
+ */
+export const clashes = (a: ActionDef, b: ActionDef): boolean =>
+  a.group === 'global' || b.group === 'global' || (a.group === 'list') === (b.group === 'list')
 
 const MODIFIERS = new Set(['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'NumLock'])
 
@@ -143,11 +161,11 @@ export function effectiveBindings(saved: Record<string, string[]> | null | undef
   return out
 }
 
-/** Key -> action map */
-export function buildKeymap(saved: Record<string, string[]> | null | undefined): Map<string, ActionId> {
+/** Key -> action map (list: of the list's actions; else of the others) */
+export function buildKeymap(saved: Record<string, string[]> | null | undefined, list = false): Map<string, ActionId> {
   const m = new Map<string, ActionId>()
   const eff = effectiveBindings(saved)
-  for (const a of ACTIONS) for (const c of eff[a.id]) if (!m.has(c)) m.set(c, a.id)
+  for (const a of ACTIONS) if ((a.group === 'list') === list) for (const c of eff[a.id]) if (!m.has(c)) m.set(c, a.id)
   return m
 }
 

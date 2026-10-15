@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { onPad, startGamepads } from './gamepad'
+import { onPad, setGamepads } from './gamepad'
 import { buildKeymap, comboFromKey, comboFromMouse, isTyping } from './keybindings'
 import type { Settings } from './types'
 
@@ -61,7 +61,6 @@ export function useGlobalNavigation(settings: Settings | null, back: () => void,
     }
 
     window.addEventListener('keydown', onKey)
-    startGamepads()
     const offPad = onPad((combo) => run(keymap().get(combo)))
     window.addEventListener('mousedown', onMouseDown, true)
     window.addEventListener('mouseup', onMouseUp, true)
@@ -78,4 +77,8 @@ export function useGlobalNavigation(settings: Settings | null, back: () => void,
       window.removeEventListener('contextmenu', swallow, true)
     }
   }, [])
+
+  // gamepads are read only while they are used
+  const pad = !!settings?.gamepad
+  useEffect(() => setGamepads(pad), [pad])
 }

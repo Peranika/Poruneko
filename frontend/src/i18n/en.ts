@@ -494,7 +494,8 @@ export const en: Dict = {
       mark: 'Marks',
       slideshow: 'Slideshow',
       video: 'Video',
-      global: 'Whole app'
+      global: 'Whole app',
+      list: 'Lists by gamepad'
     },
     moved: 'Moved {combo} from "{action}"',
     removeBinding: 'Remove this binding',
@@ -503,6 +504,8 @@ export const en: Dict = {
     resetOne: 'Reset to default',
     escFixed: 'Esc (close the page list or full screen) is fixed',
     resetAll: 'Reset all to default',
+    gamepad: 'Use a gamepad',
+    gamepadHint: 'When on, gamepad buttons can be bound (the D-pad and A move in lists by default)',
     mouseGestures: 'Mouse gestures',
     mouseGesturesHint: 'Hold the right button and left-click to go back / hold the left button and right-click to go forward',
     pad: {
@@ -545,7 +548,12 @@ export const en: Dict = {
       videoFaster: 'Video: play faster',
       videoSlower: 'Video: play slower',
       back: 'Back to the previous screen',
-      forward: 'Forward to the next screen'
+      forward: 'Forward to the next screen',
+      listUp: 'The work above',
+      listDown: 'The work below (at the bottom, the next page)',
+      listLeft: 'The work on the left',
+      listRight: 'The work on the right',
+      listOpen: 'Open the selected work'
     }
   },
 

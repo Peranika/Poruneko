@@ -325,7 +325,7 @@ export function PagedResults<R extends ListResult>(props: Props<R>) {
           {ended && results[last] && <span className="muted small">{t('paged.lastPage')}</span>}
           {loadMore !== 'near' && canLoadNext && (
             <div className="load-next">
-              <button className="btn" onClick={loadNext}>
+              <button className="btn" onClick={loadNext} data-nav="next">
                 {t('paged.loadNext', { page: last + 1 })}
               </button>
               {loadMore === 'bottom' && (

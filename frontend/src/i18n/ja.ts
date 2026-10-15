@@ -495,7 +495,8 @@ export const ja = {
       mark: 'しおり',
       slideshow: 'スライドショー',
       video: '動画',
-      global: 'アプリ全体'
+      global: 'アプリ全体',
+      list: 'パッドで一覧を操作'
     },
     moved: '{combo} を「{action}」から移しました',
     removeBinding: 'この割り当てを外す',
@@ -504,6 +505,8 @@ export const ja = {
     resetOne: '既定に戻す',
     escFixed: 'Esc（ページ一覧・全画面を閉じる）は固定です',
     resetAll: 'すべて既定に戻す',
+    gamepad: 'ゲームパッドを使う',
+    gamepadHint: 'オンのとき、パッドのボタンを割り当てて使えます（一覧の移動は十字キーと A が既定）',
     mouseGestures: 'マウスジェスチャ',
     mouseGesturesHint: '右ボタンを押したまま左クリックで戻る／左ボタンを押したまま右クリックで進む',
     pad: {
@@ -546,7 +549,12 @@ export const ja = {
       videoFaster: '動画の再生を速くする',
       videoSlower: '動画の再生を遅くする',
       back: '前の画面へ戻る',
-      forward: '次の画面へ進む'
+      forward: '次の画面へ進む',
+      listUp: '上の作品へ',
+      listDown: '下の作品へ（一番下では次のページへ）',
+      listLeft: '左の作品へ',
+      listRight: '右の作品へ',
+      listOpen: '選んだ作品を開く'
     }
   },
 

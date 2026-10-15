@@ -580,6 +580,7 @@ export interface Settings {
   rememberScreen: boolean
   /** Hold right + left click to go back / hold left + right click to go forward */
   mouseGestures: boolean
+  gamepad: boolean
   /** zip file name format */
   fileNameFormat: string
   /** Formats chosen for sites (a site without one uses its plugin's format, or fileNameFormat) */
