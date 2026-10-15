@@ -8,7 +8,7 @@ const RIGHT = 2
 
 /**
  * App-wide back / forward.
- * - Key bindings from the settings (default: Alt+← / Alt+→, mouse 4 / mouse 5, the gamepad's B to go back)
+ * - Key bindings from the settings (default: Alt+← / Alt+→, mouse 4 / mouse 5; gamepad buttons can be bound)
  * - Mouse gestures: hold right and left click to go back; hold left and right click to go forward
  */
 export function useGlobalNavigation(settings: Settings | null, back: () => void, forward: () => void) {

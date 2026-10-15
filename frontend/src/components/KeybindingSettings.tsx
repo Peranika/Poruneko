@@ -1,15 +1,6 @@
 import { useEffect, useState } from 'react'
 import { onPad } from '../gamepad'
-import {
-  ACTIONS,
-  PAD_MARK,
-  comboFromKey,
-  comboFromMouse,
-  comboLabel,
-  effectiveBindings,
-  type ActionGroup,
-  type ActionId
-} from '../keybindings'
+import { ACTIONS, comboFromKey, comboFromMouse, comboLabel, effectiveBindings, type ActionGroup, type ActionId } from '../keybindings'
 import { t } from '../i18n'
 import { useApp } from '../state'
 import { Icon } from './Icon'
@@ -48,7 +39,7 @@ export function KeybindingSettings() {
   const [capturing, setCapturing] = useState<ActionId | null>(null)
   const bindings = effectiveBindings(settings?.keybindings)
 
-  const save = (next: Record<ActionId, string[]>) => updateSettings({ keybindings: { ...next, [PAD_MARK]: [] } })
+  const save = (next: Record<ActionId, string[]>) => updateSettings({ keybindings: next })
 
   const assign = (action: ActionId, combo: string) => {
     const next = { ...bindings }
