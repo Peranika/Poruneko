@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { onPad, startGamepads } from './gamepad'
 import { buildKeymap, comboFromKey, comboFromMouse, isTyping } from './keybindings'
 import type { Settings } from './types'
 
@@ -7,7 +8,7 @@ const RIGHT = 2
 
 /**
  * App-wide back / forward.
- * - Key bindings from the settings (default: Alt+← / Alt+→, mouse 4 / mouse 5)
+ * - Key bindings from the settings (default: Alt+← / Alt+→, mouse 4 / mouse 5, the gamepad's B to go back)
  * - Mouse gestures: hold right and left click to go back; hold left and right click to go forward
  */
 export function useGlobalNavigation(settings: Settings | null, back: () => void, forward: () => void) {
@@ -60,6 +61,8 @@ export function useGlobalNavigation(settings: Settings | null, back: () => void,
     }
 
     window.addEventListener('keydown', onKey)
+    startGamepads()
+    const offPad = onPad((combo) => run(keymap().get(combo)))
     window.addEventListener('mousedown', onMouseDown, true)
     window.addEventListener('mouseup', onMouseUp, true)
     window.addEventListener('click', swallow, true)
@@ -67,6 +70,7 @@ export function useGlobalNavigation(settings: Settings | null, back: () => void,
     window.addEventListener('contextmenu', swallow, true)
     return () => {
       window.removeEventListener('keydown', onKey)
+      offPad()
       window.removeEventListener('mousedown', onMouseDown, true)
       window.removeEventListener('mouseup', onMouseUp, true)
       window.removeEventListener('click', swallow, true)

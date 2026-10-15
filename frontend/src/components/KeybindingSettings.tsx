@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ACTIONS, comboFromKey, comboFromMouse, comboLabel, effectiveBindings, type ActionGroup, type ActionId } from '../keybindings'
+import { onPad } from '../gamepad'
+import {
+  ACTIONS,
+  PAD_MARK,
+  comboFromKey,
+  comboFromMouse,
+  comboLabel,
+  effectiveBindings,
+  type ActionGroup,
+  type ActionId
+} from '../keybindings'
 import { t } from '../i18n'
 import { useApp } from '../state'
 import { Icon } from './Icon'
@@ -32,13 +42,13 @@ function ActionLabel({ label }: { label: string }) {
   )
 }
 
-/** Key binding settings. After pressing "+", the next key (or mouse button 3 to 5) pressed is bound */
+/** Key binding settings. After pressing "+", the next key (or mouse button 3 to 5, gamepad button) pressed is bound */
 export function KeybindingSettings() {
   const { settings, updateSettings, toast } = useApp()
   const [capturing, setCapturing] = useState<ActionId | null>(null)
   const bindings = effectiveBindings(settings?.keybindings)
 
-  const save = (next: Record<ActionId, string[]>) => updateSettings({ keybindings: next })
+  const save = (next: Record<ActionId, string[]>) => updateSettings({ keybindings: { ...next, [PAD_MARK]: [] } })
 
   const assign = (action: ActionId, combo: string) => {
     const next = { ...bindings }
@@ -56,7 +66,7 @@ export function KeybindingSettings() {
   const remove = (action: ActionId, combo: string) => save({ ...bindings, [action]: bindings[action].filter((c) => c !== combo) })
   const reset = (action: ActionId) => save({ ...bindings, [action]: ACTIONS.find((a) => a.id === action)!.defaults })
 
-  // while waiting for a binding, catch the next key press (and mouse buttons 3 to 5). Esc cancels
+  // while waiting for a binding, catch the next key press (and mouse buttons 3 to 5, gamepad buttons). Esc cancels
   useEffect(() => {
     if (!capturing) return
     const onKey = (e: KeyboardEvent) => {
@@ -78,9 +88,15 @@ export function KeybindingSettings() {
     }
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('mouseup', onMouse, true)
+    const offPad = onPad((combo, e) => {
+      e.stopImmediatePropagation()
+      assign(capturing, combo)
+      setCapturing(null)
+    }, true)
     return () => {
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('mouseup', onMouse, true)
+      offPad()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capturing, settings?.keybindings])

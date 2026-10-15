@@ -1,4 +1,5 @@
-// Key bindings (changeable in the settings)
+// Key bindings (changeable in the settings): keys, mouse buttons 3 to 5, and gamepad buttons ("Pad:A", gamepad.ts)
+import { isPadCombo, padLabel } from './gamepad'
 import { t } from './i18n'
 
 export type ActionId =
@@ -41,14 +42,14 @@ export interface ActionDef {
 }
 
 export const ACTIONS: ActionDef[] = [
-  { id: 'pageLeft', label: t('keys.actions.pageLeft'), group: 'page', defaults: ['ArrowLeft'] },
-  { id: 'pageRight', label: t('keys.actions.pageRight'), group: 'page', defaults: ['ArrowRight'] },
+  { id: 'pageLeft', label: t('keys.actions.pageLeft'), group: 'page', defaults: ['ArrowLeft', 'Pad:Left'] },
+  { id: 'pageRight', label: t('keys.actions.pageRight'), group: 'page', defaults: ['ArrowRight', 'Pad:Right'] },
   { id: 'next', label: t('keys.actions.next'), group: 'page', defaults: ['Space', 'PageDown', 'ArrowDown'] },
   { id: 'prev', label: t('keys.actions.prev'), group: 'page', defaults: ['Shift+Space', 'PageUp', 'ArrowUp'] },
   { id: 'first', label: t('keys.actions.first'), group: 'page', defaults: ['Home'] },
   { id: 'last', label: t('keys.actions.last'), group: 'page', defaults: ['End'] },
-  { id: 'nextBookmark', label: t('keys.actions.nextBookmark'), group: 'page', defaults: [']', 'Ctrl+PageDown'] },
-  { id: 'prevBookmark', label: t('keys.actions.prevBookmark'), group: 'page', defaults: ['[', 'Ctrl+PageUp'] },
+  { id: 'nextBookmark', label: t('keys.actions.nextBookmark'), group: 'page', defaults: [']', 'Ctrl+PageDown', 'Pad:RB'] },
+  { id: 'prevBookmark', label: t('keys.actions.prevBookmark'), group: 'page', defaults: ['[', 'Ctrl+PageUp', 'Pad:LB'] },
   { id: 'modeSingle', label: t('keys.actions.modeSingle'), group: 'display', defaults: ['1'] },
   { id: 'modeSpread', label: t('keys.actions.modeSpread'), group: 'display', defaults: ['2'] },
   { id: 'modeScroll', label: t('keys.actions.modeScroll'), group: 'display', defaults: ['3'] },
@@ -59,14 +60,14 @@ export const ACTIONS: ActionDef[] = [
   { id: 'toggleMark', label: t('keys.actions.toggleMark'), group: 'mark', defaults: ['M'] },
   { id: 'nextMark', label: t('keys.actions.nextMark'), group: 'mark', defaults: ['N'] },
   { id: 'prevMark', label: t('keys.actions.prevMark'), group: 'mark', defaults: ['Shift+N'] },
-  { id: 'slideshow', label: t('keys.actions.slideshow'), group: 'slideshow', defaults: ['P'] },
+  { id: 'slideshow', label: t('keys.actions.slideshow'), group: 'slideshow', defaults: ['P', 'Pad:A'] },
   { id: 'slideSlower', label: t('keys.actions.slideSlower'), group: 'slideshow', defaults: ['.'] },
   { id: 'slideFaster', label: t('keys.actions.slideFaster'), group: 'slideshow', defaults: [','] },
   { id: 'seekForward', label: t('keys.actions.seekForward'), group: 'video', defaults: ['Shift+ArrowRight'] },
   { id: 'seekBack', label: t('keys.actions.seekBack'), group: 'video', defaults: ['Shift+ArrowLeft'] },
   { id: 'videoFaster', label: t('keys.actions.videoFaster'), group: 'video', defaults: [] },
   { id: 'videoSlower', label: t('keys.actions.videoSlower'), group: 'video', defaults: [] },
-  { id: 'back', label: t('keys.actions.back'), group: 'global', defaults: ['Alt+ArrowLeft', 'MouseBack'] },
+  { id: 'back', label: t('keys.actions.back'), group: 'global', defaults: ['Alt+ArrowLeft', 'MouseBack', 'Pad:B'] },
   { id: 'forward', label: t('keys.actions.forward'), group: 'global', defaults: ['Alt+ArrowRight', 'MouseForward'] }
 ]
 
@@ -112,17 +113,42 @@ const KEY_LABEL: Record<string, string> = {
   PageUp: 'PageUp'
 }
 
-/** Display name (e.g. "Alt+ArrowLeft" -> "Alt + ←") */
-export const comboLabel = (combo: string): string =>
-  combo
+/** Display names of the gamepad's directions (other buttons are shown by their names) */
+const PAD_LABEL: Record<string, string> = {
+  Up: t('keys.pad.up'),
+  Down: t('keys.pad.down'),
+  Left: t('keys.pad.left'),
+  Right: t('keys.pad.right')
+}
+
+/** Display name (e.g. "Alt+ArrowLeft" -> "Alt + ←", "Pad:Left" -> "Pad ←") */
+export const comboLabel = (combo: string): string => {
+  if (isPadCombo(combo)) {
+    const name = padLabel(combo)
+    const stick = name.match(/^([LR])Stick(Up|Down|Left|Right)$/)
+    const label = stick ? t('keys.pad.stick', { side: stick[1], dir: KEY_LABEL['Arrow' + stick[2]] }) : (PAD_LABEL[name] ?? name)
+    return t('keys.pad.button', { name: label })
+  }
+  return combo
     .split('+')
     .map((k) => KEY_LABEL[k] ?? k)
     .join(' + ')
+}
+
+/**
+ * Marks bindings saved since gamepads could be bound. Bindings saved before keep all actions, so they would never
+ * get the gamepad's defaults: those are added to them until they are saved again
+ */
+export const PAD_MARK = '_pad'
 
 /** The actual binding of each action (actions not in the settings use the defaults) */
 export function effectiveBindings(saved: Record<string, string[]> | null | undefined): Record<ActionId, string[]> {
   const out = {} as Record<ActionId, string[]>
-  for (const a of ACTIONS) out[a.id] = saved?.[a.id] ?? a.defaults
+  const padBefore = !!saved && !(PAD_MARK in saved)
+  for (const a of ACTIONS) {
+    const s = saved?.[a.id]
+    out[a.id] = !s ? a.defaults : padBefore ? [...s, ...a.defaults.filter((c) => isPadCombo(c) && !s.includes(c))] : s
+  }
   return out
 }
 

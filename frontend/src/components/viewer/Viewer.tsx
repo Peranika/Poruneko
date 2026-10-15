@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { imageUrl, isFileKey, thumbUrl, videoUrl } from '../../api'
 import { useBackdropClose } from '../../backdrop'
+import { onPad } from '../../gamepad'
 import { comboFromKey, comboFromMouse, isTyping, type ActionId } from '../../keybindings'
 import type { PageInfo, ViewerSettings } from '../../types'
 import { t } from '../../i18n'
@@ -290,7 +291,7 @@ export function Viewer(props: Props) {
       }
       perform(comboFromKey(e), e)
     }
-    // mouse buttons 3 to 5 can be bound to the same actions as keys
+    // mouse buttons 3 to 5 and gamepad buttons can be bound to the same actions as keys
     const onMouse = (e: MouseEvent) => perform(comboFromMouse(e), e)
     const perform = (combo: string | null, e: Event) => {
       const action = combo ? keymap.get(combo) : undefined
@@ -420,10 +421,12 @@ export function Viewer(props: Props) {
     setViewerGestures((action) => void act(action, null))
     window.addEventListener('keydown', onKey)
     window.addEventListener('mouseup', onMouse)
+    const offPad = onPad(perform)
     return () => {
       setViewerGestures(null)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('mouseup', onMouse)
+      offPad()
     }
   }, [
     keymap,

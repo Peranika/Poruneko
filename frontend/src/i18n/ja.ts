@@ -500,12 +500,20 @@ export const ja = {
     moved: '{combo} を「{action}」から移しました',
     removeBinding: 'この割り当てを外す',
     addKey: 'キーを追加',
-    pressKey: 'キーを押してください（Esc で取消）',
+    pressKey: 'キーかパッドのボタンを押してください（Esc で取消）',
     resetOne: '既定に戻す',
     escFixed: 'Esc（ページ一覧・全画面を閉じる）は固定です',
     resetAll: 'すべて既定に戻す',
     mouseGestures: 'マウスジェスチャ',
     mouseGesturesHint: '右ボタンを押したまま左クリックで戻る／左ボタンを押したまま右クリックで進む',
+    pad: {
+      button: 'パッド {name}',
+      up: '十字↑',
+      down: '十字↓',
+      left: '十字←',
+      right: '十字→',
+      stick: '{side}スティック{dir}'
+    },
     mouse: {
       middle: 'マウス3',
       back: 'マウス4',

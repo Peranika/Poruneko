@@ -499,12 +499,20 @@ export const en: Dict = {
     moved: 'Moved {combo} from "{action}"',
     removeBinding: 'Remove this binding',
     addKey: 'Add a key',
-    pressKey: 'Press a key (Esc to cancel)',
+    pressKey: 'Press a key or a pad button (Esc to cancel)',
     resetOne: 'Reset to default',
     escFixed: 'Esc (close the page list or full screen) is fixed',
     resetAll: 'Reset all to default',
     mouseGestures: 'Mouse gestures',
     mouseGesturesHint: 'Hold the right button and left-click to go back / hold the left button and right-click to go forward',
+    pad: {
+      button: 'Pad {name}',
+      up: 'D-pad ↑',
+      down: 'D-pad ↓',
+      left: 'D-pad ←',
+      right: 'D-pad →',
+      stick: '{side} stick {dir}'
+    },
     mouse: {
       middle: 'Mouse 3',
       back: 'Mouse 4',
