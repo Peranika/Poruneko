@@ -173,11 +173,14 @@ export async function neighborWork(
   const i = r.items.findIndex((x) => x.key === currentKey)
 
   if (r.items[i + dir]) return r.items[i + dir]
-  // past the end of a page go to the next one (skipping empty pages and pages with only failed works)
-  const pages = Math.max(1, Math.ceil(r.total / r.perPage))
-  for (let p = page + dir; p >= 1 && p <= pages; p += dir) {
+  // past the end of a page go to the next one (skipping empty pages and pages with only failed works). Without a
+  // known total (a timeline) a page tells whether there is one after it (and a few empty ones in a row end it)
+  const pages = r.total < 0 ? page + 10 : Math.max(1, Math.ceil(r.total / r.perPage))
+  let more = r.total >= 0 || !!r.more
+  for (let p = page + dir; p >= 1 && p <= pages && (dir < 0 || more); p += dir) {
     const next = await loadPage(src, p)
     if (next.items.length) return dir > 0 ? next.items[0] : next.items[next.items.length - 1]
+    more = r.total >= 0 || !!next.more
   }
   return 'end'
 }
