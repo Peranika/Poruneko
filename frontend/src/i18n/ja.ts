@@ -507,6 +507,10 @@ export const ja = {
     resetAll: 'すべて既定に戻す',
     gamepad: 'ゲームパッドを使う',
     gamepadHint: 'オンのとき、パッドのボタンを割り当てて使えます（一覧の移動は十字キーと A が既定）',
+    gamepadUse: '使うパッド',
+    gamepadUseHint: 'パッドはボタンを一度押すと並びます。1台のパッドが2つ並ぶことがあり、そのときはどちらかを選ぶと二重に動きません',
+    gamepadAny: '自動（標準の配置のものを優先）',
+    gamepadAbsent: '{name}（未接続）',
     mouseGestures: 'マウスジェスチャ',
     mouseGesturesHint: '右ボタンを押したまま左クリックで戻る／左ボタンを押したまま右クリックで進む',
     pad: {

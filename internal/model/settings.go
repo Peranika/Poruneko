@@ -138,6 +138,8 @@ type Settings struct {
 	MouseGestures bool `json:"mouseGestures"`
 	// Gamepad takes the buttons of a gamepad (bound in Keybindings; off: a gamepad is not read at all)
 	Gamepad bool `json:"gamepad"`
+	// GamepadID is the gamepad read (its id as the browser tells it); empty: any, the standard ones first
+	GamepadID string `json:"gamepadId"`
 	// LibraryIgnored are the archives (relative to the library folder) the user removed from the library;
 	// scans skip them
 	LibraryIgnored []string `json:"libraryIgnored"`

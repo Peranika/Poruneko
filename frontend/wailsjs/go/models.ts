@@ -1208,6 +1208,8 @@ export namespace model {
 	    rememberWindow: boolean;
 	    rememberScreen: boolean;
 	    mouseGestures: boolean;
+	    gamepad: boolean;
+	    gamepadId: string;
 	    libraryIgnored: string[];
 	    localDirs: LocalDir[];
 	    folderSeriesOff: string[];
@@ -1256,6 +1258,8 @@ export namespace model {
 	        this.rememberWindow = source["rememberWindow"];
 	        this.rememberScreen = source["rememberScreen"];
 	        this.mouseGestures = source["mouseGestures"];
+	        this.gamepad = source["gamepad"];
+	        this.gamepadId = source["gamepadId"];
 	        this.libraryIgnored = source["libraryIgnored"];
 	        this.localDirs = this.convertValues(source["localDirs"], LocalDir);
 	        this.folderSeriesOff = source["folderSeriesOff"];

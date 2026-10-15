@@ -581,6 +581,7 @@ export interface Settings {
   /** Hold right + left click to go back / hold left + right click to go forward */
   mouseGestures: boolean
   gamepad: boolean
+  gamepadId: string
   /** zip file name format */
   fileNameFormat: string
   /** Formats chosen for sites (a site without one uses its plugin's format, or fileNameFormat) */

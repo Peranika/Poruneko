@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { onPad } from '../gamepad'
+import { connectedPads, onPad, onPadsChange } from '../gamepad'
 import {
   ACTIONS,
   clashes,
@@ -49,6 +49,9 @@ export function KeybindingSettings() {
   const { settings, updateSettings, toast } = useApp()
   const [capturing, setCapturing] = useState<ActionId | null>(null)
   const bindings = effectiveBindings(settings?.keybindings)
+  // the pads to choose from (a pad shows once a button of it is pressed)
+  const [pads, setPads] = useState(connectedPads)
+  useEffect(() => onPadsChange(() => setPads(connectedPads())), [])
 
   const save = (next: Record<ActionId, string[]>) => updateSettings({ keybindings: next })
 
@@ -116,6 +119,25 @@ export function KeybindingSettings() {
         </span>
         <input type="checkbox" checked={settings.gamepad} onChange={(e) => updateSettings({ gamepad: e.target.checked })} />
       </label>
+      {settings.gamepad && (
+        <label className="row-setting">
+          <span>
+            {t('keys.gamepadUse')}
+            <small className="muted">{t('keys.gamepadUseHint')}</small>
+          </span>
+          <select value={settings.gamepadId ?? ''} onChange={(e) => updateSettings({ gamepadId: e.target.value })}>
+            <option value="">{t('keys.gamepadAny')}</option>
+            {pads.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+            {settings.gamepadId && !pads.includes(settings.gamepadId) && (
+              <option value={settings.gamepadId}>{t('keys.gamepadAbsent', { name: settings.gamepadId })}</option>
+            )}
+          </select>
+        </label>
+      )}
       {SECTIONS.filter((s) => settings.gamepad || s.groups[0].id !== 'list').map((section) => (
         <div key={section.title} className="keymap-section">
           <div className="keymap-section-title">{section.title}</div>

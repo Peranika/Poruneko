@@ -23,10 +23,14 @@ export function useCardKeyNav(container: RefObject<HTMLElement | null>) {
     }
     const select = (c: HTMLElement) => {
       c.focus({ preventScroll: true })
+      // the frame shows for keys (:focus-visible), not for a gamepad, which the browser does not count as one
+      if (byPad) document.documentElement.dataset.pad = ''
       c.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
     /** Does an action of the list (false: nothing to do here) */
-    const act = (action: 'up' | 'down' | 'left' | 'right' | 'open'): boolean => {
+    let byPad = false
+    const act = (action: 'up' | 'down' | 'left' | 'right' | 'open', pad = false): boolean => {
+      byPad = pad
       const root = container.current
       if (!root) return false
       if (document.querySelector('.modal-backdrop')) return false // not used while a dialog is open
@@ -72,17 +76,23 @@ export function useCardKeyNav(container: RefObject<HTMLElement | null>) {
       if (action && act(action)) e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
+    // the frame of a gamepad goes with the mouse or keys
+    const notPad = () => delete document.documentElement.dataset.pad
+    window.addEventListener('pointerdown', notPad, true)
+    window.addEventListener('keydown', notPad, true)
     // the gamepad's buttons as bound
     const listKeys = buildKeymap(keybindings, true)
     const LIST_ACTIONS = { listUp: 'up', listDown: 'down', listLeft: 'left', listRight: 'right', listOpen: 'open' } as const
     const offPad = pad
       ? onPad((combo) => {
           const a = listKeys.get(combo) as keyof typeof LIST_ACTIONS | undefined
-          if (a && a in LIST_ACTIONS) act(LIST_ACTIONS[a])
+          if (a && a in LIST_ACTIONS) act(LIST_ACTIONS[a], true)
         })
       : () => {}
     return () => {
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', notPad, true)
+      window.removeEventListener('keydown', notPad, true)
       offPad()
       stopWaiting()
     }

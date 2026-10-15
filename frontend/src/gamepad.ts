@@ -49,16 +49,42 @@ function held(pad: Gamepad): string[] {
 }
 
 let stop: (() => void) | null = null
+/** The pad chosen in the settings (empty: any) */
+let chosen = ''
 
-/** Starts or stops reading gamepads (the setting; nothing where the browser has no gamepads) */
-export function setGamepads(on: boolean): void {
+/** The pads connected now (each id once) */
+export function connectedPads(): string[] {
+  try {
+    return [...new Set(navigator.getGamepads().flatMap((p) => (p?.connected ? [p.id] : [])))]
+  } catch {
+    return []
+  }
+}
+
+/** Listens to pads being connected or disconnected; returns the function that stops listening */
+export function onPadsChange(cb: () => void): () => void {
+  window.addEventListener('gamepadconnected', cb)
+  window.addEventListener('gamepaddisconnected', cb)
+  return () => {
+    window.removeEventListener('gamepadconnected', cb)
+    window.removeEventListener('gamepaddisconnected', cb)
+  }
+}
+
+/**
+ * Starts or stops reading gamepads (the setting; nothing where the browser has no gamepads). id: the pad read (one
+ * not connected, or none chosen: any)
+ */
+export function setGamepads(on: boolean, id = ''): void {
+  chosen = id
   if (!on) {
     stop?.()
     stop = null
     return
   }
   if (stop || typeof navigator.getGamepads !== 'function') return
-  // what was held at the last frame, by pad and name: when it went down and when it was last sent
+  // what was held at the last frame, by name: when it went down and when it was last sent. One controller is often
+  // seen as two pads (through XInput and the other way), so a button is one press however many pads have it down
   const down = new Map<string, { since: number; sent: number }>()
   let frame = 0
   const send = (name: string) => window.dispatchEvent(new CustomEvent<string>(PAD_EVENT, { detail: PREFIX + name }))
@@ -72,25 +98,24 @@ export function setGamepads(on: boolean): void {
         return []
       }
     })()
+    // the pad chosen, else the pads with the standard mapping when there are any (another way of seeing one numbers
+    // its buttons otherwise)
+    const mine = pads.filter((p) => p.id === chosen)
+    const standard = mine.length ? mine : pads.filter((p) => p.mapping === 'standard')
     const seen = new Set<string>()
     // only while the window is in front (a press in another app is not for this one)
-    if (document.hasFocus()) {
-      for (const pad of pads) {
-        for (const name of held(pad)) {
-          const id = pad.index + '/' + name
-          seen.add(id)
-          const d = down.get(id)
-          if (!d) {
-            down.set(id, { since: now, sent: now })
-            send(name)
-          } else if (repeats(name) && now - d.since >= REPEAT_DELAY && now - d.sent >= REPEAT_EVERY) {
-            d.sent = now
-            send(name)
-          }
-        }
+    if (document.hasFocus()) for (const pad of standard.length ? standard : pads) for (const name of held(pad)) seen.add(name)
+    for (const name of seen) {
+      const d = down.get(name)
+      if (!d) {
+        down.set(name, { since: now, sent: now })
+        send(name)
+      } else if (repeats(name) && now - d.since >= REPEAT_DELAY && now - d.sent >= REPEAT_EVERY) {
+        d.sent = now
+        send(name)
       }
     }
-    for (const id of down.keys()) if (!seen.has(id)) down.delete(id)
+    for (const name of down.keys()) if (!seen.has(name)) down.delete(name)
     if (pads.length) frame = requestAnimationFrame(poll)
   }
   const wake = () => {

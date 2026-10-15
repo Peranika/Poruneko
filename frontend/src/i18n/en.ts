@@ -506,6 +506,10 @@ export const en: Dict = {
     resetAll: 'Reset all to default',
     gamepad: 'Use a gamepad',
     gamepadHint: 'When on, gamepad buttons can be bound (the D-pad and A move in lists by default)',
+    gamepadUse: 'Gamepad used',
+    gamepadUseHint: 'A pad is listed once a button of it is pressed. One pad may be listed twice: choosing either keeps it from acting twice',
+    gamepadAny: 'Any (the standard ones first)',
+    gamepadAbsent: '{name} (not connected)',
     mouseGestures: 'Mouse gestures',
     mouseGesturesHint: 'Hold the right button and left-click to go back / hold the left button and right-click to go forward',
     pad: {

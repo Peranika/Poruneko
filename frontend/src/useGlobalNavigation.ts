@@ -80,5 +80,6 @@ export function useGlobalNavigation(settings: Settings | null, back: () => void,
 
   // gamepads are read only while they are used
   const pad = !!settings?.gamepad
-  useEffect(() => setGamepads(pad), [pad])
+  const padId = settings?.gamepadId ?? ''
+  useEffect(() => setGamepads(pad, padId), [pad, padId])
 }

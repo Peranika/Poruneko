@@ -844,7 +844,7 @@ button.chip.usertag:hover { background: rgba(90, 169, 255, 0.24); }
 
 /* the work selected with the keyboard */
 [data-card] { outline: none; }
-[data-card]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); }
+[data-card]:focus-visible, :root[data-pad] [data-card]:focus { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); }
 
 /* top right of card thumbnails: the tag button */
 .card .thumb-tr { position: absolute; right: 6px; top: 6px; display: flex; align-items: center; gap: 4px; z-index: 5; }
