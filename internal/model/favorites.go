@@ -17,7 +17,7 @@ type FavoritesQuery struct {
 	// MinPages / MaxPages filter by page count like the browse list (0 for no limit)
 	MinPages int `json:"minPages,omitempty"`
 	MaxPages int `json:"maxPages,omitempty"`
-	// OnlyFresh lists only the works found new when Favorites was opened (a site whose Favorites is a feed)
+	// OnlyFresh lists only the works found new and not opened yet (a site whose Favorites is a feed)
 	OnlyFresh bool `json:"onlyFresh,omitempty"`
 }
 
@@ -49,7 +49,7 @@ type FavoritesResult struct {
 	Names []FavoriteName `json:"names"`
 	// Feed is how the site's feed stands, when the app keeps its Favorites as a feed (nil otherwise)
 	Feed *FeedStatus `json:"feed,omitempty"`
-	// Fresh are the keys of the works listed that were found new when Favorites was opened (marked till looked at)
+	// Fresh are the keys of the works listed that were found new and not opened yet (marked till opened)
 	Fresh []string `json:"fresh,omitempty"`
 	// FreshTotal is how many of the whole list (not only this page) are fresh
 	FreshTotal int `json:"freshTotal,omitempty"`

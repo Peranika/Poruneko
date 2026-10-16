@@ -46,9 +46,6 @@ type Feed struct {
 	ctx     context.Context
 	mu      sync.Mutex
 	runners map[model.SiteID]*runner
-	// freshSince is when Favorites was opened before the works found since then were seen: they are shown as
-	// fresh until Favorites is opened again with other works found
-	freshSince map[model.SiteID]int64
 }
 
 // Open opens (or makes) the feed's database at path
@@ -61,7 +58,7 @@ func Open(ctx context.Context, path string) (*Feed, error) {
 	if _, err := d.Exec(`UPDATE creators SET imported = 0 WHERE imported = 1 AND cursor = ''`); err != nil {
 		log.Printf("[feed] %v", err)
 	}
-	f := &Feed{db: d, ctx: ctx, runners: map[model.SiteID]*runner{}, freshSince: map[model.SiteID]int64{}}
+	f := &Feed{db: d, ctx: ctx, runners: map[model.SiteID]*runner{}}
 	go f.trimEvery(time.Hour)
 	return f, nil
 }
@@ -101,22 +98,10 @@ func (f *Feed) Stop(id model.SiteID) {
 	}
 }
 
-// Opened tells that Favorites of a site is shown: its works stop being new (seen), and while the site's own checks
-// are off they go on for a while
+// Opened tells that Favorites of a site is shown: the count of its works found since is cleared (each stays marked
+// new till opened), and while the site's own checks are off they go on for a while
 func (f *Feed) Opened(id model.SiteID, seen bool) {
 	if seen {
-		// the works new until now stay fresh while Favorites is shown again (till other works are found)
-		if seenAt, _, _, err := f.db.siteState(id); err == nil {
-			s, _ := f.db.status(id)
-			f.mu.Lock()
-			if _, ok := f.freshSince[id]; !ok || s.New > 0 {
-				f.freshSince[id] = seenAt
-				if s.New == 0 {
-					f.freshSince[id] = now()
-				}
-			}
-			f.mu.Unlock()
-		}
 		if err := f.db.setSeen(id, now()); err != nil {
 			log.Printf("[feed] %s: seen: %v", id, err)
 		}
@@ -239,23 +224,27 @@ func (f *Feed) Summaries(ctx context.Context, id model.SiteID, src site.FeedSour
 	return items, failed, nil
 }
 
-// Fresh are those of ids found new when Favorites was opened (to be marked till looked at)
+// Fresh are those of ids found by a check and not opened yet (marked new)
 func (f *Feed) Fresh(id model.SiteID, ids []string) map[string]bool {
-	f.mu.Lock()
-	since, ok := f.freshSince[id]
-	f.mu.Unlock()
-	if !ok {
-		s, _, _, err := f.db.siteState(id)
-		if err != nil {
-			return nil
-		}
-		since = s
-	}
-	out, err := f.db.foundSince(id, ids, since)
+	out, err := f.db.fresh(id, ids)
 	if err != nil {
 		log.Printf("[feed] %s: fresh works: %v", id, err)
 	}
 	return out
+}
+
+// WorkOpened tells that a work was opened: it is no longer marked new
+func (f *Feed) WorkOpened(id model.SiteID, work string) {
+	if err := f.db.setOpened(id, work); err != nil {
+		log.Printf("[feed] %s: opened %s: %v", id, work, err)
+	}
+}
+
+// AllOpened takes the new mark off every work of a site
+func (f *Feed) AllOpened(id model.SiteID) {
+	if err := f.db.setAllOpened(id); err != nil {
+		log.Printf("[feed] %s: all opened: %v", id, err)
+	}
 }
 
 // Recount tells every site's status again (what the user has changed: the works counted new)

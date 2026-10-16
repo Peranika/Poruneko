@@ -329,7 +329,9 @@ export const en: Dict = {
     feedShowNew: 'Show {n} new',
     feedShowNewTitle: 'Reads the list again with the works found since this screen was opened, showing only the new ones',
     onlyNew: 'Only new ({n})',
-    onlyNewTitle: 'Shows only the works that were newly found when Favorites was opened'
+    onlyNewTitle: 'Shows only the works newly found and not opened yet',
+    allOpened: 'Clear all NEW marks',
+    allOpenedTitle: 'Takes the NEW mark off every new work of this site, as if each were opened'
   },
 
   history: {
@@ -473,7 +475,7 @@ export const en: Dict = {
 
   galleryItem: {
     fresh: 'NEW',
-    freshTitle: 'Newly found when Favorites was opened (the mark goes once it is opened)',
+    freshTitle: 'Newly found (the mark goes once it is opened)',
     bookmark: 'Bookmark',
     unbookmark: 'Remove bookmark',
     bookmarked: 'Bookmarked',

@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS works (
 	found_at INTEGER NOT NULL,          -- when a check found it (0: taken in with its creator's works)
 	summary  TEXT,                      -- JSON of model.GallerySummary (NULL until needed)
 	used_at  INTEGER NOT NULL DEFAULT 0, -- when it was last shown (its info goes first past the limit)
+	opened   INTEGER NOT NULL DEFAULT 0, -- the user opened it (a work found by a check is marked new till then)
 	PRIMARY KEY (site, id)
 );
 CREATE INDEX IF NOT EXISTS works_ord ON works(site, ord);
@@ -67,6 +68,14 @@ func openDB(path string) (*db, error) {
 	if _, err := d.Exec(schema); err != nil {
 		d.Close()
 		return nil, err
+	}
+	// a database made before works were marked new till opened
+	var has int
+	if err := d.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('works') WHERE name = 'opened'`).Scan(&has); err == nil && has == 0 {
+		if _, err := d.Exec(`ALTER TABLE works ADD COLUMN opened INTEGER NOT NULL DEFAULT 0`); err != nil {
+			d.Close()
+			return nil, err
+		}
 	}
 	return &db{d}, nil
 }
@@ -291,11 +300,11 @@ func (d *db) status(site model.SiteID) (model.FeedStatus, error) {
 	return s, err
 }
 
-// foundSince are those of ids found by a check after since
-func (d *db) foundSince(site model.SiteID, ids []string, since int64) (map[string]bool, error) {
+// fresh are those of ids found by a check and not opened since
+func (d *db) fresh(site model.SiteID, ids []string) (map[string]bool, error) {
 	list, _ := json.Marshal(ids)
-	rows, err := d.Query(`SELECT id FROM works WHERE site = ? AND found_at > ? AND id IN (SELECT value FROM json_each(?))`,
-		site, since, string(list))
+	rows, err := d.Query(`SELECT id FROM works WHERE site = ? AND found_at > 0 AND opened = 0 AND id IN (SELECT value FROM json_each(?))`,
+		site, string(list))
 	if err != nil {
 		return nil, err
 	}
@@ -309,6 +318,18 @@ func (d *db) foundSince(site model.SiteID, ids []string, since int64) (map[strin
 		out[id] = true
 	}
 	return out, rows.Err()
+}
+
+// setOpened marks a work opened (no longer new)
+func (d *db) setOpened(site model.SiteID, id string) error {
+	_, err := d.Exec(`UPDATE works SET opened = 1 WHERE site = ? AND id = ? AND opened = 0`, site, id)
+	return err
+}
+
+// setAllOpened marks every work of a site opened
+func (d *db) setAllOpened(site model.SiteID) error {
+	_, err := d.Exec(`UPDATE works SET opened = 1 WHERE site = ? AND found_at > 0 AND opened = 0`, site)
+	return err
 }
 
 // newWorks are the works found since Favorites was last opened, with their info when kept (nil when not)
@@ -415,7 +436,7 @@ func (d *db) saveSummaries(site model.SiteID, items []model.GallerySummary) erro
 }
 
 // trimSummaries drops the info of works shown longest ago until what is kept is under limit bytes (works new since
-// Favorites was last opened keep theirs)
+// Favorites was last opened, and those marked new till opened, keep theirs)
 func (d *db) trimSummaries(limit int64) error {
 	for {
 		var size int64
@@ -427,6 +448,7 @@ func (d *db) trimSummaries(limit int64) error {
 		}
 		r, err := d.Exec(`UPDATE works SET summary = NULL WHERE rowid IN (SELECT w.rowid FROM works w
 			LEFT JOIN sites s ON s.site = w.site WHERE w.summary IS NOT NULL AND w.found_at <= COALESCE(s.seen_at, 0)
+			AND (w.found_at = 0 OR w.opened = 1)
 			ORDER BY w.used_at LIMIT 500)`)
 		if err != nil {
 			return err

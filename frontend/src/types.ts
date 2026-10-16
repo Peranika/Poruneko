@@ -610,7 +610,7 @@ export interface FavoritesQuery {
   /** Page count filter (no limit if unset) */
   minPages?: number
   maxPages?: number
-  /** Only the works found new when Favorites was opened (a site whose Favorites is a feed) */
+  /** Only the works found new and not opened yet (a site whose Favorites is a feed) */
   onlyFresh?: boolean
 }
 
@@ -643,7 +643,7 @@ export interface FavoritesResult extends ListResult {
   names: FavoriteName[]
   /** How the site's feed stands, when the app keeps its Favorites as one */
   feed?: FeedStatus
-  /** Keys of the works listed that were found new when Favorites was opened (marked till looked at) */
+  /** Keys of the works listed that were found new and not opened yet (marked till opened) */
   fresh?: string[]
   /** How many of the whole list (not only this page) are fresh */
   freshTotal?: number

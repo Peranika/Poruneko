@@ -1,5 +1,5 @@
 import { memo, useState, type ReactNode } from 'react'
-import { isBookmarked, isFileKey, thumbUrl } from '../api'
+import { api, isBookmarked, isFileKey, thumbUrl } from '../api'
 import { downloadCount, downloadFraction } from '../downloadProgress'
 import { downloadErrorText, t } from '../i18n'
 import { creatorLabel, optionLabel, shortNumber, statsOf, tagStyle, textOf, typeStyle, viewLink } from '../browseSpec'
@@ -115,6 +115,7 @@ export const GalleryItem = memo(function GalleryItem({ s, layout, onOpen, onSear
     if (isFresh) {
       lookedAt.add(s.key)
       setLooked(true)
+      void api.feedWorkOpened(s.key).catch(() => {})
     }
     onOpen()
   }

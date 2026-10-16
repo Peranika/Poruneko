@@ -331,6 +331,13 @@ export function FavoritesView({
                 setOnlyNew(on)
                 if (page !== 1) go({ page: 1 })
               }}
+              onAllOpened={() => {
+                void api.feedAllOpened(site).then(() => {
+                  setOnlyNew(false)
+                  setReloads((n) => n + 1)
+                  if (page !== 1) go({ page: 1 })
+                })
+              }}
               onShowNew={() => {
                 // read again with them, and show only those found new so they are not lost among the rest
                 setOnlyNew(true)
@@ -385,6 +392,7 @@ function FeedBar({
   freshTotal,
   onlyNew,
   onOnlyNew,
+  onAllOpened,
   onShowNew
 }: {
   site: string
@@ -392,6 +400,7 @@ function FeedBar({
   freshTotal: number
   onlyNew: boolean
   onOnlyNew(on: boolean): void
+  onAllOpened(): void
   onShowNew(): void
 }) {
   const live = useFeedStatus(site)
@@ -412,12 +421,17 @@ function FeedBar({
         </span>
       )}
       <div className="spacer" />
-      {/* the works found new when the list was read: they stay counted here after the tab's count is gone */}
+      {/* the works found by checks and not opened yet: they stay counted here after the tab's count is gone */}
       {(freshTotal > 0 || onlyNew) && (
         <label className="check" title={t('favorites.onlyNewTitle')}>
           <input type="checkbox" checked={onlyNew} onChange={(e) => onOnlyNew(e.target.checked)} />
           {t('favorites.onlyNew', { n: freshTotal })}
         </label>
+      )}
+      {freshTotal > 0 && (
+        <button className="btn small ghost" title={t('favorites.allOpenedTitle')} onClick={onAllOpened}>
+          {t('favorites.allOpened')}
+        </button>
       )}
       {s.new > 0 && (
         <button className="btn small primary" title={t('favorites.feedShowNewTitle')} onClick={onShowNew}>

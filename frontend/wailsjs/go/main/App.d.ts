@@ -63,9 +63,13 @@ export function FavoriteNames(arg1:model.FavoritesQuery):Promise<Array<model.Fav
 
 export function Favorites(arg1:model.FavoritesQuery):Promise<model.FavoritesResult>;
 
+export function FeedAllOpened(arg1:string):Promise<void>;
+
 export function FeedCheckAll(arg1:string):Promise<void>;
 
 export function FeedStatuses():Promise<Record<string, model.FeedStatus>>;
+
+export function FeedWorkOpened(arg1:string):Promise<void>;
 
 export function FileNamePlaceholders():Promise<Array<string>>;
 

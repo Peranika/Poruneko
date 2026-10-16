@@ -115,6 +115,20 @@ func (a *App) FeedCheckAll(siteID string) {
 	}
 }
 
+// FeedWorkOpened takes the new mark off a work of a site's feed (it was opened from Favorites)
+func (a *App) FeedWorkOpened(key string) {
+	if id, work, err := model.ParseKey(key); err == nil && a.feed != nil && feedSourceOf(id) != nil {
+		a.feed.WorkOpened(id, work)
+	}
+}
+
+// FeedAllOpened takes the new mark off every work of a site's feed
+func (a *App) FeedAllOpened(siteID string) {
+	if a.feed != nil && feedSourceOf(model.SiteID(siteID)) != nil {
+		a.feed.AllOpened(model.SiteID(siteID))
+	}
+}
+
 // feedFavorites is a page of Favorites read from the site's feed: the works of the names chosen, newest first, by
 // the plugin's filters; the info of works shown for the first time is read from the site
 func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedSource, q model.FavoritesQuery, names []model.FavoriteName, tags []string) (*model.FavoritesResult, error) {

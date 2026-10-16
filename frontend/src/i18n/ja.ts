@@ -330,7 +330,9 @@ export const ja = {
     feedShowNew: '新着 {n} 件を表示',
     feedShowNewTitle: 'この画面を開いてから見つかった作品を加えて読み直し、新着だけを表示します',
     onlyNew: '新着だけ表示（{n} 件）',
-    onlyNewTitle: 'お気に入りを開いたときに新しく見つかっていた作品だけを表示します'
+    onlyNewTitle: '新しく見つかって、まだ開いていない作品だけを表示します',
+    allOpened: 'NEW の印をすべて消す',
+    allOpenedTitle: 'このサイトの新着作品すべてを開いたことにして、NEW の印を消します'
   },
 
   read: {
@@ -474,7 +476,7 @@ export const ja = {
 
   galleryItem: {
     fresh: 'NEW',
-    freshTitle: 'お気に入りを開いたときに新しく見つかっていた作品です（開くと印が消えます）',
+    freshTitle: '新しく見つかった作品です（開くと印が消えます）',
     bookmark: 'ブックマーク',
     unbookmark: 'ブックマーク解除',
     bookmarked: 'ブックマーク済',

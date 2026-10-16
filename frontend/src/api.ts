@@ -113,6 +113,10 @@ export const api = {
   feedStatuses: (): Promise<Record<string, FeedStatus>> => go.FeedStatuses(),
   /** Asks every creator of a site about new works now */
   feedCheckAll: (site: string): Promise<void> => go.FeedCheckAll(site),
+  /** Takes the new mark off a work of a site's feed (opened from Favorites) */
+  feedWorkOpened: (key: string): Promise<void> => go.FeedWorkOpened(key),
+  /** Takes the new mark off every work of a site's feed */
+  feedAllOpened: (site: string): Promise<void> => go.FeedAllOpened(site),
   /** Only the artists and groups Favorites searches for (no site search, so it returns at once) */
   favoriteNames: (q: FavoritesQuery): Promise<FavoriteName[]> => go.FavoriteNames(q),
 
