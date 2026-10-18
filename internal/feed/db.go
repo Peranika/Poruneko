@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS sites (
 	site         TEXT PRIMARY KEY,
 	seen_at      INTEGER NOT NULL DEFAULT 0, -- when Favorites was last opened (works found after it are new)
 	paused_until INTEGER NOT NULL DEFAULT 0, -- the site asked for fewer requests: no checks until then
-	backoff      INTEGER NOT NULL DEFAULT 0  -- how long the last pause was (ms; doubled on the next)
+	backoff      INTEGER NOT NULL DEFAULT 0, -- how long the last pause was (ms; doubled on the next)
+	view         TEXT NOT NULL DEFAULT ''    -- what Favorites was last shown by (the app's; the new works counted by it)
 );
 `
 
@@ -73,6 +74,13 @@ func openDB(path string) (*db, error) {
 	var has int
 	if err := d.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('works') WHERE name = 'opened'`).Scan(&has); err == nil && has == 0 {
 		if _, err := d.Exec(`ALTER TABLE works ADD COLUMN opened INTEGER NOT NULL DEFAULT 0`); err != nil {
+			d.Close()
+			return nil, err
+		}
+	}
+	// a database made before the new works were counted by what Favorites was last shown by
+	if err := d.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('sites') WHERE name = 'view'`).Scan(&has); err == nil && has == 0 {
+		if _, err := d.Exec(`ALTER TABLE sites ADD COLUMN view TEXT NOT NULL DEFAULT ''`); err != nil {
 			d.Close()
 			return nil, err
 		}
@@ -276,13 +284,34 @@ func (d *db) setSeen(site model.SiteID, at int64) error {
 	return err
 }
 
+// view is what Favorites of a site was last shown by ("" when not yet)
+func (d *db) view(site model.SiteID) (string, error) {
+	var v string
+	err := d.QueryRow(`SELECT view FROM sites WHERE site = ?`, site).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = nil
+	}
+	return v, err
+}
+
+// setView keeps what Favorites of a site is shown by (changed: it was not the same)
+func (d *db) setView(site model.SiteID, v string) (changed bool, err error) {
+	r, err := d.Exec(`INSERT INTO sites(site, view) VALUES (?, ?) ON CONFLICT(site) DO UPDATE SET view = excluded.view
+		WHERE view != excluded.view`, site, v)
+	if err != nil {
+		return false, err
+	}
+	n, _ := r.RowsAffected()
+	return n > 0, nil
+}
+
 func (d *db) setPause(site model.SiteID, until, backoff int64) error {
 	_, err := d.Exec(`INSERT INTO sites(site, paused_until, backoff) VALUES (?, ?, ?)
 		ON CONFLICT(site) DO UPDATE SET paused_until = excluded.paused_until, backoff = excluded.backoff`, site, until, backoff)
 	return err
 }
 
-// status counts a site's creators and the works found since Favorites was last opened
+// status counts a site's creators and the works found since Favorites was last opened (and not opened since)
 func (d *db) status(site model.SiteID) (model.FeedStatus, error) {
 	var s model.FeedStatus
 	seenAt, pausedUntil, _, err := d.siteState(site)
@@ -296,7 +325,7 @@ func (d *db) status(site model.SiteID) (model.FeedStatus, error) {
 	if err != nil {
 		return s, err
 	}
-	err = d.QueryRow(`SELECT COUNT(*) FROM works WHERE site = ? AND found_at > ?`, site, seenAt).Scan(&s.New)
+	err = d.QueryRow(`SELECT COUNT(*) FROM works WHERE site = ? AND found_at > ? AND opened = 0`, site, seenAt).Scan(&s.New)
 	return s, err
 }
 
@@ -332,13 +361,13 @@ func (d *db) setAllOpened(site model.SiteID) error {
 	return err
 }
 
-// newWorks are the works found since Favorites was last opened, with their info when kept (nil when not)
+// newWorks are the works found since Favorites was last opened and not opened since, with their info when kept (nil when not)
 func (d *db) newWorks(site model.SiteID) (map[string]*model.GallerySummary, error) {
 	seenAt, _, _, err := d.siteState(site)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := d.Query(`SELECT id, summary FROM works WHERE site = ? AND found_at > ?`, site, seenAt)
+	rows, err := d.Query(`SELECT id, summary FROM works WHERE site = ? AND found_at > ? AND opened = 0`, site, seenAt)
 	if err != nil {
 		return nil, err
 	}

@@ -38,6 +38,7 @@ func (a *App) startFeed() {
 	f.Had = func(id model.SiteID, work string, g *model.GallerySummary) bool {
 		return a.had(a.bookmarkedVersions(), id, work, g)
 	}
+	f.Shown = a.feedShown
 	a.feed = f
 	a.followFeeds()
 }
@@ -134,6 +135,10 @@ func (a *App) FeedAllOpened(siteID string) {
 func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedSource, q model.FavoritesQuery, names []model.FavoriteName, tags []string) (*model.FavoritesResult, error) {
 	id := p.ID()
 	page := max(q.Page, 1)
+	// the new works on the site's tab are counted by what the list is shown by
+	view, _ := json.Marshal(feedView{Filters: q.Filters, IncludeGroups: q.IncludeGroups, ExcludeCollective: q.ExcludeCollective,
+		MinPages: q.MinPages, MaxPages: q.MaxPages})
+	a.feed.SetView(id, string(view))
 	a.feed.Opened(id, page == 1)
 	ids, err := a.feed.Works(id, tags)
 	if err != nil {
@@ -194,6 +199,76 @@ func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedS
 		}
 	}
 	return out, nil
+}
+
+// feedView is what Favorites of a site was last shown by, apart from the name chosen (the tab counts the whole list)
+type feedView struct {
+	Filters           map[string]string `json:"filters,omitempty"`
+	IncludeGroups     bool              `json:"includeGroups,omitempty"`
+	ExcludeCollective bool              `json:"excludeCollective,omitempty"`
+	MinPages          int               `json:"minPages,omitempty"`
+	MaxPages          int               `json:"maxPages,omitempty"`
+}
+
+// feedShown are those of the works found new that Favorites lists by view (nil: all of them). Only the works with
+// info kept are filtered (the plugin's filters then need nothing from the site); those without are counted
+func (a *App) feedShown(id model.SiteID, view string, works map[string]*model.GallerySummary) map[string]bool {
+	var v feedView
+	src := feedSourceOf(id)
+	if json.Unmarshal([]byte(view), &v) != nil || src == nil {
+		return nil
+	}
+	var listed map[string]bool
+	if !pluginInfoOf(id).Favorites.Own {
+		// the works of the names listed when none is chosen
+		var tags []string
+		for _, n := range a.favoriteNames(id, v.ExcludeCollective) {
+			if n.NS == "artist" || v.IncludeGroups {
+				tags = append(tags, n.Tag)
+			}
+		}
+		ids, err := a.feed.Works(id, tags)
+		if err != nil {
+			return nil
+		}
+		listed = make(map[string]bool, len(ids))
+		for _, k := range ids {
+			listed[k] = true
+		}
+	}
+	out := map[string]bool{}
+	res := &model.ListResult{}
+	for k, g := range works {
+		switch {
+		case listed != nil && !listed[k]:
+		case g == nil:
+			out[k] = true
+		default:
+			it := *g
+			it.ID = k
+			res.Items = append(res.Items, it)
+		}
+	}
+	res.FilterPages(v.MinPages, v.MaxPages)
+	res.FilterStats(browseSpec(id), v.Filters, a.ownerValues(id, v.Filters, res.Items))
+	if len(res.Items) == 0 {
+		return out
+	}
+	known := make([]model.FeedWork, len(res.Items))
+	for i := range res.Items {
+		known[i] = model.FeedWork{ID: res.Items[i].ID, Summary: &res.Items[i]}
+	}
+	kept, ok, err := src.FeedFilter(a.ctx, v.Filters, known)
+	if err != nil || !ok {
+		kept = kept[:0]
+		for _, w := range known {
+			kept = append(kept, w.ID)
+		}
+	}
+	for _, k := range kept {
+		out[k] = true
+	}
+	return out
 }
 
 // feedFilterCache keeps what the plugin's filters kept of the last lists (the same list and filters ask it once)

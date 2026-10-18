@@ -42,6 +42,9 @@ type Feed struct {
 	// Had reports whether the user has a work found already: it or another version of it is bookmarked (g: its
 	// info, nil when not kept). Such works are not counted new
 	Had func(id model.SiteID, work string, g *model.GallerySummary) bool
+	// Shown tells which of the works found new Favorites lists by what it was last shown by (view: what SetView
+	// was given; works: their info, nil when not kept). Those it leaves out are not counted new; nil counts all
+	Shown func(id model.SiteID, view string, works map[string]*model.GallerySummary) map[string]bool
 
 	ctx     context.Context
 	mu      sync.Mutex
@@ -114,6 +117,17 @@ func (f *Feed) Opened(id model.SiteID, seen bool) {
 	r.wake()
 }
 
+// SetView keeps what Favorites of a site is shown by (the works found new are counted by it from now on)
+func (f *Feed) SetView(id model.SiteID, view string) {
+	changed, err := f.db.setView(id, view)
+	if err != nil {
+		log.Printf("[feed] %s: view: %v", id, err)
+	}
+	if changed {
+		f.changed(id)
+	}
+}
+
 // CheckAll asks every creator of a site about new works now (at the site's pace), apart from when each is due
 func (f *Feed) CheckAll(id model.SiteID) {
 	r := f.runner(id)
@@ -143,11 +157,18 @@ func (f *Feed) Status(id model.SiteID) model.FeedStatus {
 	if err != nil {
 		log.Printf("[feed] %s: status: %v", id, err)
 	}
-	if f.Had != nil && s.New > 0 {
+	if s.New > 0 && (f.Had != nil || f.Shown != nil) {
 		if works, err := f.db.newWorks(id); err == nil {
+			var shown map[string]bool
+			if f.Shown != nil {
+				if view, err := f.db.view(id); err == nil && view != "" {
+					shown = f.Shown(id, view, works)
+				}
+			}
+			s.New = 0
 			for k, g := range works {
-				if f.Had(id, k, g) {
-					s.New--
+				if (shown == nil || shown[k]) && (f.Had == nil || !f.Had(id, k, g)) {
+					s.New++
 				}
 			}
 		}
