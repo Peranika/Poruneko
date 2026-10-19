@@ -51,7 +51,7 @@ const shortSize = (n: number) =>
 
 /** Info panel on the left of the gallery page (work info, creator info, download, tags) */
 export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Props) {
-  const { nav, bookmarks, setEditCreatorKey, seriesOf, setSeriesDialogKey, toast } = useApp()
+  const { nav, bookmarks, setEditCreatorKey, seriesOf, setSeriesDialogKey, toast, settings, updateSettings, sites } = useApp()
   const inSeries = seriesOf.get(galleryKey)
   const isLocal = isLocalKey(galleryKey)
   const b = bookmarks.get(galleryKey)
@@ -88,6 +88,32 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
         {n}
       </button>
     ))
+
+  // a site's creators can be put on its NG list (their works are left out of its lists)
+  const ngList = settings?.ngCreators?.[workSite] ?? []
+  const canNG = !!sites?.some((x) => x.id === workSite && x.browse)
+  const isNG = (ns: string, n: string) => ngList.some((c) => c.ns === ns && c.name.toLowerCase() === n.toLowerCase())
+  const toggleNG = (ns: string, n: string) => {
+    const on = !isNG(ns, n)
+    const list = on ? [...ngList, { ns, name: n }] : ngList.filter((c) => !(c.ns === ns && c.name.toLowerCase() === n.toLowerCase()))
+    updateSettings({ ngCreators: { ...settings?.ngCreators, [workSite]: list } })
+    toast(t(on ? 'gallery.ngAdded' : 'gallery.ngRemoved', { name: n }))
+  }
+  const creatorLinks = (ns: string, names: string[]) =>
+    canNG
+      ? names.map((n) => (
+          <span key={n} className="ng-name">
+            {links(ns, [n])}
+            <button
+              className={`icon-btn small ng-toggle ${isNG(ns, n) ? 'active' : ''}`}
+              title={t(isNG(ns, n) ? 'gallery.ngRemove' : 'gallery.ngAdd')}
+              onClick={() => toggleNG(ns, n)}
+            >
+              <Icon name="ban" size={13} />
+            </button>
+          </span>
+        ))
+      : links(ns, names)
 
   if (!s) return <div className="muted">{t('common.loading')}</div>
 
@@ -306,13 +332,13 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
         {s.artists.length > 0 && (
           <>
             <dt>{creatorLabel('artist', s.site, t('meta.artists'))}</dt>
-            <dd>{links('artist', s.artists)}</dd>
+            <dd>{creatorLinks('artist', s.artists)}</dd>
           </>
         )}
         {s.groups.length > 0 && (
           <>
             <dt>{creatorLabel('group', s.site, t('meta.groups'))}</dt>
-            <dd>{links('group', s.groups)}</dd>
+            <dd>{creatorLinks('group', s.groups)}</dd>
           </>
         )}
         {s.parodies.length > 0 && (

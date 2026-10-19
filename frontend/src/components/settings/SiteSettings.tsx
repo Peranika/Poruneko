@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { errorText, t } from '../../i18n'
-import { loadMoreOf, specFilters, textOf } from '../../browseSpec'
+import { creatorLabel, loadMoreOf, specFilters, textOf } from '../../browseSpec'
 import { useApp } from '../../state'
-import type { FilterSpec, LoadMore, PluginInfo, SiteInfo } from '../../types'
+import type { FilterSpec, LoadMore, NGCreator, PluginInfo, SiteInfo } from '../../types'
 import { FileNameFormat } from '../FileNameFormat'
 import { Icon } from '../Icon'
 import { ImageIcon } from '../TabIcon'
@@ -124,6 +124,10 @@ export function SiteSection({ site, plugin, onDirChanged }: { site: SiteInfo; pl
   // it too)
   const own = specFilters(site.browse, 'settings')
   const defaults = specFilters(site.browse, 'browse').filter((f) => !f.multi)
+  // the creators whose works the site's lists leave out (put there from a work's page)
+  const ng = settings?.ngCreators?.[site.id] ?? []
+  const removeNG = (c: NGCreator) =>
+    updateSettings({ ngCreators: { ...settings?.ngCreators, [site.id]: ng.filter((x) => !(x.ns === c.ns && x.name === c.name)) } })
   const [signingIn, setSigningIn] = useState(false)
   const login = async (fresh: boolean) => {
     setSigningIn(true)
@@ -183,6 +187,29 @@ export function SiteSection({ site, plugin, onDirChanged }: { site: SiteInfo; pl
           </button>
         </div>
       </div>
+      {ng.length > 0 && (
+        <div className="row-setting">
+          <span>
+            {t('settings.ngCreators')}
+            <small className="muted">{t('settings.ngCreatorsHint')}</small>
+          </span>
+          <div className="ng-list">
+            {ng.map((c) => (
+              <span key={c.ns + ':' + c.name} className="chip">
+                <span className="muted small">
+                  {c.ns === 'group'
+                    ? creatorLabel('group', site.id, t('common.circle'))
+                    : creatorLabel('artist', site.id, t('common.artist'))}
+                </span>{' '}
+                {c.name}
+                <button className="icon-btn small" title={t('gallery.ngRemove')} onClick={() => removeNG(c)}>
+                  <Icon name="close" size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       <FileNameFormat site={site} />
       {settings?.infiniteScroll && (
         <label className="row-setting">

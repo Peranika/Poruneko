@@ -517,6 +517,12 @@ export interface IconFile {
   url: string
 }
 
+/** A creator whose works are not listed: a work's artist or group name as the site gives it */
+export interface NGCreator {
+  ns: 'artist' | 'group' | string
+  name: string
+}
+
 export interface Settings {
   /** When backups are made by themselves ("" never), every how many days, how many are kept, with secrets or not */
   backupAuto?: '' | 'start' | 'days'
@@ -527,6 +533,8 @@ export interface Settings {
   seriesDismissed?: string[]
   /** The conditions saved on each tab of bookmarks (space -> conditions) */
   savedConds?: Record<string, SavedCond[]>
+  /** The creators whose works a site's lists leave out (site -> names) */
+  ngCreators?: Record<string, NGCreator[]>
   /** How often each site's Favorites feed is checked (site -> settings) */
   feed?: Record<string, FeedSiteSettings>
   /** How much of the feed's work info is kept (MB; 0 or absent: 50) */

@@ -213,10 +213,16 @@ func (a *App) List(q model.ListQuery) (*model.ListResult, error) {
 		log.Printf("[list] %s (view %q, page %d): %v", p.ID(), q.View, q.Page, err)
 		return nil, err
 	}
-	// the app filters by page count and stats itself, for every plugin (one may have done it already)
-	r.FilterPages(q.MinPages, q.MaxPages)
-	r.FilterStats(browseSpec(p.ID()), q.Filters, a.ownerValues(p.ID(), q.Filters, r.Items))
+	a.filterWorks(p.ID(), r, q.MinPages, q.MaxPages, q.Filters)
 	return r, nil
+}
+
+// filterWorks removes the works a list hides by the app's own filters, for every plugin (one may have done some
+// already): by page count, by the minimums of stats, and those by creators on the site's NG list
+func (a *App) filterWorks(siteID model.SiteID, r *model.ListResult, minPages, maxPages int, filters map[string]string) {
+	r.FilterPages(minPages, maxPages)
+	r.FilterStats(browseSpec(siteID), filters, a.ownerValues(siteID, filters, r.Items))
+	r.FilterNG(a.st.Settings().NGCreators[string(siteID)])
 }
 
 // ownerValues are the values of a site's filters kept for the owners of the works listed, worked out with the

@@ -281,6 +281,38 @@ func (r *ListResult) FilterStats(spec *BrowseSpec, filters map[string]string, ow
 	r.Items = kept
 }
 
+// FilterNG removes the works by the creators given (an artist or group name of theirs, in any case) and adds the
+// count to Hidden
+func (r *ListResult) FilterNG(ng []NGCreator) {
+	if len(ng) == 0 {
+		return
+	}
+	has := func(names []string, name string) bool {
+		for _, n := range names {
+			if strings.EqualFold(n, name) {
+				return true
+			}
+		}
+		return false
+	}
+	kept := r.Items[:0]
+	for _, it := range r.Items {
+		out := false
+		for _, c := range ng {
+			if (c.NS == "artist" && has(it.Artists, c.Name)) || (c.NS == "group" && has(it.Groups, c.Name)) {
+				out = true
+				break
+			}
+		}
+		if out {
+			r.Hidden++
+			continue
+		}
+		kept = append(kept, it)
+	}
+	r.Items = kept
+}
+
 type Suggestion struct {
 	NS    string `json:"ns"`
 	Name  string `json:"name"`

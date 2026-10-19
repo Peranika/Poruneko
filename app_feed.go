@@ -189,8 +189,7 @@ func (a *App) feedFavorites(ctx context.Context, p site.Provider, src site.FeedS
 	if res.Failed == nil {
 		res.Failed = []string{}
 	}
-	res.FilterPages(q.MinPages, q.MaxPages)
-	res.FilterStats(browseSpec(id), q.Filters, a.ownerValues(id, q.Filters, res.Items))
+	a.filterWorks(id, res, q.MinPages, q.MaxPages, q.Filters)
 	status := a.feed.Status(id)
 	out := &model.FavoritesResult{ListResult: *res, Names: names, Feed: &status, FreshTotal: len(fresh)}
 	for _, g := range res.Items {
@@ -249,8 +248,7 @@ func (a *App) feedShown(id model.SiteID, view string, works map[string]*model.Ga
 			res.Items = append(res.Items, it)
 		}
 	}
-	res.FilterPages(v.MinPages, v.MaxPages)
-	res.FilterStats(browseSpec(id), v.Filters, a.ownerValues(id, v.Filters, res.Items))
+	a.filterWorks(id, res, v.MinPages, v.MaxPages, v.Filters)
 	if len(res.Items) == 0 {
 		return out
 	}

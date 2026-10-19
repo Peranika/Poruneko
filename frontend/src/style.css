@@ -284,6 +284,12 @@ select { cursor: pointer; }
 .meta { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 2px 0; font-size: 0.8929rem; }
 .meta dt { color: var(--text-3); }
 .meta dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.ng-name { display: inline-flex; align-items: center; gap: 2px; }
+.ng-toggle { opacity: 0; color: var(--text-3); }
+.ng-name:hover .ng-toggle, .ng-toggle:focus-visible, .ng-toggle.active { opacity: 1; }
+.ng-toggle.active { color: var(--err); }
+.ng-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.ng-list .chip { gap: 4px; }
 .meta .creator { align-items: center; gap: 6px; }
 
 .tags { display: flex; flex-wrap: wrap; gap: 5px; }

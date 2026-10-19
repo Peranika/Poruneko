@@ -80,6 +80,8 @@ type Settings struct {
 	// FeedInfoMB is how much of the feed's work info is kept (MB; 0: the default, 50): past it the info of works
 	// shown longest ago goes (it is read again when they are shown)
 	FeedInfoMB int `json:"feedInfoMB,omitempty"`
+	// NGCreators are the creators whose works the lists of a site leave out (site id -> names)
+	NGCreators map[string][]NGCreator `json:"ngCreators,omitempty"`
 	// PluginSettings are the site plugins' settings: plugin id -> filter id -> the value used by default
 	PluginSettings map[string]map[string]string `json:"pluginSettings"`
 	// SiteDirs are the save locations chosen for site plugins (site id -> folder). A site without one saves in
@@ -156,6 +158,12 @@ type Settings struct {
 }
 
 // WindowState is the window position and size at exit (if maximized, the restored position and size)
+// NGCreator is a creator whose works are not listed: a work's artist or group name (as the site gives it)
+type NGCreator struct {
+	NS   string `json:"ns"` // artist | group
+	Name string `json:"name"`
+}
+
 type WindowState struct {
 	X         int  `json:"x"`
 	Y         int  `json:"y"`

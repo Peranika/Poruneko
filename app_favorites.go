@@ -174,7 +174,6 @@ func (a *App) Favorites(q model.FavoritesQuery) (*model.FavoritesResult, error) 
 		// other versions of works bookmarked too
 		res.Items = a.withoutHad(a.bookmarkedVersions(), res.Items)
 	}
-	res.FilterPages(q.MinPages, q.MaxPages)
-	res.FilterStats(browseSpec(p.ID()), q.Filters, a.ownerValues(p.ID(), q.Filters, res.Items))
+	a.filterWorks(p.ID(), res, q.MinPages, q.MaxPages, q.Filters)
 	return &model.FavoritesResult{ListResult: *res, Names: names}, nil
 }

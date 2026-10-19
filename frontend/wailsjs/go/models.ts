@@ -712,6 +712,7 @@ export namespace model {
 	    excludeCollective: boolean;
 	    minPages?: number;
 	    maxPages?: number;
+	    onlyFresh?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new FavoritesQuery(source);
@@ -728,6 +729,7 @@ export namespace model {
 	        this.excludeCollective = source["excludeCollective"];
 	        this.minPages = source["minPages"];
 	        this.maxPages = source["maxPages"];
+	        this.onlyFresh = source["onlyFresh"];
 	    }
 	}
 	export class FeedStatus {
@@ -763,6 +765,7 @@ export namespace model {
 	    names: FavoriteName[];
 	    feed?: FeedStatus;
 	    fresh?: string[];
+	    freshTotal?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new FavoritesResult(source);
@@ -780,6 +783,7 @@ export namespace model {
 	        this.names = this.convertValues(source["names"], FavoriteName);
 	        this.feed = this.convertValues(source["feed"], FeedStatus);
 	        this.fresh = source["fresh"];
+	        this.freshTotal = source["freshTotal"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1038,6 +1042,20 @@ export namespace model {
 	        this.icon = source["icon"];
 	    }
 	}
+	export class NGCreator {
+	    ns: string;
+	    name: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new NGCreator(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ns = source["ns"];
+	        this.name = source["name"];
+	    }
+	}
 	
 	
 	
@@ -1181,6 +1199,7 @@ export namespace model {
 	    seriesDismissed?: string[];
 	    savedConds?: Record<string, Array<SavedCond>>;
 	    feedInfoMB?: number;
+	    ngCreators?: Record<string, Array<NGCreator>>;
 	    pluginSettings: Record<string, any>;
 	    siteDirs: Record<string, string>;
 	    autoDownload: boolean;
@@ -1231,6 +1250,7 @@ export namespace model {
 	        this.seriesDismissed = source["seriesDismissed"];
 	        this.savedConds = this.convertValues(source["savedConds"], Array<SavedCond>, true);
 	        this.feedInfoMB = source["feedInfoMB"];
+	        this.ngCreators = this.convertValues(source["ngCreators"], Array<NGCreator>, true);
 	        this.pluginSettings = source["pluginSettings"];
 	        this.siteDirs = source["siteDirs"];
 	        this.autoDownload = source["autoDownload"];

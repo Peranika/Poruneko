@@ -32,6 +32,19 @@ func TestFilterPages(t *testing.T) {
 	}
 }
 
+func TestFilterNG(t *testing.T) {
+	r := &ListResult{Items: []GallerySummary{
+		{ID: "a", Artists: []string{"Foo"}},
+		{ID: "b", Groups: []string{"bar"}},
+		{ID: "c", Artists: []string{"bar"}}, // a group's name as an artist: kept
+		{ID: "d"},
+	}}
+	r.FilterNG([]NGCreator{{NS: "artist", Name: "foo"}, {NS: "group", Name: "Bar"}})
+	if len(r.Items) != 2 || r.Items[0].ID != "c" || r.Items[1].ID != "d" || r.Hidden != 2 {
+		t.Errorf("items=%v hidden=%d", r.Items, r.Hidden)
+	}
+}
+
 func TestFilterStats(t *testing.T) {
 	spec := &BrowseSpec{Filters: []FilterSpec{{ID: "minLikes", Stat: "likes"}, {ID: "sort"}}}
 	r := &ListResult{Items: []GallerySummary{
