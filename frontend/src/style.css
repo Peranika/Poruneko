@@ -812,6 +812,12 @@ body.resizing { cursor: col-resize; user-select: none; }
 /* user tags */
 .chip.usertag { color: var(--t-blue); background: rgba(90, 169, 255, 0.12); }
 button.chip.usertag:hover { background: rgba(90, 169, 255, 0.24); }
+.stars { color: var(--t-yellow); letter-spacing: 1px; white-space: nowrap; }
+.stars-edit { display: inline-flex; font-size: 22px; line-height: 1; }
+.stars-edit button { color: inherit; padding: 0 2px; opacity: 0.55; }
+.stars-edit button.on { opacity: 1; }
+.stars-edit:hover button { opacity: 1; }
+.stars-edit button:hover ~ button { opacity: 0.55; }
 .tag-editor { display: flex; flex-direction: column; gap: 6px; }
 .tag-editor-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .tag-editor .chip.usertag { display: inline-flex; align-items: center; gap: 4px; }

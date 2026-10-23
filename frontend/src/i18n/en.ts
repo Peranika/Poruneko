@@ -92,6 +92,8 @@ export const en: Dict = {
     saved: 'Saved',
     savedYes: 'Saved',
     savedNo: 'Not saved',
+    rating: 'Local rating',
+    ratingAtLeast: '{n}★ or more',
     save: 'Save',
     remove: 'Delete this condition'
   },
@@ -101,7 +103,8 @@ export const en: Dict = {
       added: 'Date added',
       title: 'Title',
       artist: 'Artist name',
-      circle: 'Group name'
+      circle: 'Group name',
+      rating: 'Local rating'
     },
     special: {
       all: 'All',
@@ -148,6 +151,11 @@ export const en: Dict = {
     showName: 'Show bookmarks of {kind} "{name}"'
   },
 
+  rating: {
+    title: 'Local rating',
+    stars: '{n}★',
+    clear: 'Clear the local rating'
+  },
   tags: {
     title: 'Local tags',
     add: 'Add local tags',

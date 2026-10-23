@@ -21,6 +21,7 @@ import type { Bookmark, GallerySummary } from '../types'
 import type { WorkSource } from '../workSequence'
 import { Icon } from './Icon'
 import { ReadBar, ReadLabel, useIsRead } from './ReadMark'
+import { StarRating } from './StarRating'
 import { SeriesTagPopover, TagPopover } from './TagEditor'
 
 // A bookmark card (a work on the Bookmarks screen, a local folder's tab or in a series), and selecting cards
@@ -222,6 +223,7 @@ export function BookmarkCard({ b, from, seriesNo, className = '', drag, onShowGr
           )}
         </div>
         <div className="chips">
+          {!!b.rating && <StarRating value={b.rating} />}
           {(b.tags ?? []).map((tag) =>
             onShowTag ? (
               <button key={tag} className="chip usertag" title={t('tags.showTag', { tag })} onClick={stop(() => onShowTag(tag))}>

@@ -323,6 +323,12 @@ func (a *App) SetBookmarkTags(key string, tags []string) (model.Bookmark, error)
 	return a.updateBookmark(key, func(b *model.Bookmark) { b.Tags = clean })
 }
 
+// SetBookmarkRating gives a bookmark the user's own rating of 1 to 5 stars (0 clears it)
+func (a *App) SetBookmarkRating(key string, rating int) (model.Bookmark, error) {
+	rating = max(0, min(5, rating))
+	return a.updateBookmark(key, func(b *model.Bookmark) { b.Rating = rating })
+}
+
 // downloadChoice is what the user chose to download (something must be)
 func downloadChoice(pages bool, attachments []int) (*model.DownloadChoice, error) {
 	if !pages && len(attachments) == 0 {

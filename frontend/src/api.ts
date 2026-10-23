@@ -149,6 +149,8 @@ export const api = {
   setBookmarkTitle: (key: string, title: string): Promise<Bookmark> => go.SetBookmarkTitle(key, title),
   /** Set the user's tags on a bookmark (replacing them with tags) */
   setBookmarkTags: (key: string, tags: string[]): Promise<Bookmark> => go.SetBookmarkTags(key, tags),
+  /** Rate a bookmark 1 to 5 stars (0 clears it) */
+  setBookmarkRating: (key: string, rating: number): Promise<Bookmark> => go.SetBookmarkRating(key, rating),
   resolveCreator: (key: string): Promise<Bookmark> => go.ResolveCreator(key),
   searchCreatorCandidates: (term: string): Promise<CreatorCandidate[]> => go.SearchCreatorCandidates(term),
   /** Read creator info from a DLsite / FANZA Doujin product page the user found */

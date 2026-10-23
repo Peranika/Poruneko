@@ -286,6 +286,10 @@ export function SeriesList() {
   return window['go']['main']['App']['SeriesList']();
 }
 
+export function SetBookmarkRating(arg1, arg2) {
+  return window['go']['main']['App']['SetBookmarkRating'](arg1, arg2);
+}
+
 export function SetBookmarkTags(arg1, arg2) {
   return window['go']['main']['App']['SetBookmarkTags'](arg1, arg2);
 }

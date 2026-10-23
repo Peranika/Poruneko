@@ -196,6 +196,8 @@ export interface Bookmark {
   archiveFile?: string
   /** The user's own tags (separate from the work's own tags) */
   tags?: string[]
+  /** The user's own rating, 1 to 5 stars (absent for none) */
+  rating?: number
   /** The thumbnail chosen by the user (the work's cover if absent) */
   customThumb?: ThumbSpec
   /** The title the user gave the work (the work's own title if absent) */
@@ -693,6 +695,8 @@ export interface Cond {
   addedDays?: number
   /** Saved (downloaded) or not */
   saved?: 'yes' | 'no'
+  /** Rated at least so many stars */
+  minRating?: number
 }
 
 /** How a site's Favorites feed stands */

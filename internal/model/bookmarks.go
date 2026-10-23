@@ -107,6 +107,8 @@ type Bookmark struct {
 	ArchiveFile string `json:"archiveFile,omitempty"`
 	// Tags are the user's own tags (separate from the work's own tags)
 	Tags []string `json:"tags,omitempty"`
+	// Rating is the user's own rating, 1 to 5 stars (0 for none)
+	Rating int `json:"rating,omitempty"`
 	// CustomThumb is the thumbnail chosen by the user (the work's cover if nil)
 	CustomThumb *ThumbSpec `json:"customThumb,omitempty"`
 	// CustomTitle is the title the user gave the work ("" for the work's own title)

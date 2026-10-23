@@ -93,6 +93,8 @@ export const ja = {
     saved: '保存',
     savedYes: '保存済み',
     savedNo: '未保存',
+    rating: 'ローカルレート',
+    ratingAtLeast: '★{n} 以上',
     save: '保存',
     remove: 'この条件を削除'
   },
@@ -102,7 +104,8 @@ export const ja = {
       added: '追加日順',
       title: 'タイトル順',
       artist: 'アーティスト名順',
-      circle: 'サークル名順'
+      circle: 'サークル名順',
+      rating: 'ローカルレート順'
     },
     special: {
       all: 'すべて',
@@ -150,6 +153,11 @@ export const ja = {
   },
 
   /** The user's own tags */
+  rating: {
+    title: 'ローカルレート',
+    stars: '★{n}',
+    clear: 'ローカルレートを外す'
+  },
   tags: {
     title: 'ローカルタグ',
     add: 'ローカルタグを付ける',

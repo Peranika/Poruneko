@@ -163,6 +163,17 @@ export function CondEditor({
           <option value="no">{t('conds.savedNo')}</option>
         </select>
       </label>
+      <label className="row-setting">
+        <span>{t('conds.rating')}</span>
+        <select value={c.minRating ?? ''} onChange={(e) => set({ minRating: num(e.target.value) })}>
+          <option value="">{t('conds.any')}</option>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <option key={n} value={n}>
+              {t('conds.ratingAtLeast', { n })}
+            </option>
+          ))}
+        </select>
+      </label>
     </Modal>
   )
 }

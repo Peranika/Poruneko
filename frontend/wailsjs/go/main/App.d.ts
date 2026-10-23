@@ -147,6 +147,8 @@ export function SearchCreatorCandidates(arg1:string):Promise<Array<model.Creator
 
 export function SeriesList():Promise<Array<model.Series>>;
 
+export function SetBookmarkRating(arg1:string,arg2:number):Promise<model.Bookmark>;
+
 export function SetBookmarkTags(arg1:string,arg2:Array<string>):Promise<model.Bookmark>;
 
 export function SetBookmarkTitle(arg1:string,arg2:string):Promise<model.Bookmark>;

@@ -428,6 +428,7 @@ export namespace model {
 	    download: DownloadState;
 	    archiveFile?: string;
 	    tags?: string[];
+	    rating?: number;
 	    customThumb?: ThumbSpec;
 	    customTitle?: string;
 	    downloadChoice?: DownloadChoice;
@@ -445,6 +446,7 @@ export namespace model {
 	        this.download = this.convertValues(source["download"], DownloadState);
 	        this.archiveFile = source["archiveFile"];
 	        this.tags = source["tags"];
+	        this.rating = source["rating"];
 	        this.customThumb = this.convertValues(source["customThumb"], ThumbSpec);
 	        this.customTitle = source["customTitle"];
 	        this.downloadChoice = this.convertValues(source["downloadChoice"], DownloadChoice);

@@ -54,6 +54,7 @@ export function meets(b: Bookmark, c: Cond, now = Date.now()): boolean {
     const isSaved = b.download.status === 'done' || b.key.startsWith('file:')
     if ((c.saved === 'yes') !== isSaved) return false
   }
+  if (c.minRating && (b.rating ?? 0) < c.minRating) return false
   return true
 }
 

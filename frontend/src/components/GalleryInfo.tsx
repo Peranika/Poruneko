@@ -16,6 +16,7 @@ import { BookmarkButton, RangeChip } from './GalleryItem'
 import { SiteNamePicker, type SiteNames } from './SiteNamePicker'
 import { Icon } from './Icon'
 import { bookmarkedVersion } from '../versions'
+import { StarRating } from './StarRating'
 import { TagEditor } from './TagEditor'
 import { ThumbEditor } from './ThumbEditor'
 
@@ -296,6 +297,15 @@ export function GalleryInfo({ galleryKey, s, summary, attachments, onRead }: Pro
       )}
 
       <MarksBox galleryKey={galleryKey} onRead={onRead} />
+
+      {b && (
+        <section className="box">
+          <div className="box-head">
+            <span>{t('rating.title')}</span>
+          </div>
+          <StarRating value={b.rating ?? 0} onChange={(n) => api.setBookmarkRating(galleryKey, n).catch((e) => toast(errorText(e)))} />
+        </section>
+      )}
 
       {b && (
         <section className="box">

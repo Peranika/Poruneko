@@ -34,13 +34,14 @@ export const spaceOf = (scope: ListScope, id?: number | string): string =>
   scope === 'local' ? `local.${id ?? 0}` : id === undefined ? 'bookmarks' : `site.${id}`
 
 export type GroupBy = 'circle' | 'artist'
-export type BookmarkSort = 'added' | 'title' | 'artist' | 'circle'
+export type BookmarkSort = 'added' | 'title' | 'artist' | 'circle' | 'rating'
 
 export const BOOKMARK_SORTS: [BookmarkSort, string][] = [
   ['added', t('bookmarkList.sorts.added')],
   ['title', t('bookmarkList.sorts.title')],
   ['artist', t('bookmarkList.sorts.artist')],
-  ['circle', t('bookmarkList.sorts.circle')]
+  ['circle', t('bookmarkList.sorts.circle')],
+  ['rating', t('bookmarkList.sorts.rating')]
 ]
 
 /** Special groups shown at the top of the group list */
@@ -227,7 +228,9 @@ const COMPARE: Record<BookmarkSort, (a: Bookmark, b: Bookmark) => number> = {
   added: (a, b) => b.addedAt - a.addedAt,
   title: (a, b) => bookmarkTitle(a).localeCompare(bookmarkTitle(b), 'ja'),
   artist: byName(artistName),
-  circle: byName(circleName)
+  circle: byName(circleName),
+  // the highest rated first, the unrated last (newest first among the same)
+  rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.addedAt - a.addedAt
 }
 
 export function sortBookmarks(list: Bookmark[], sort: BookmarkSort): Bookmark[] {
