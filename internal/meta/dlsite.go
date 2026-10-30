@@ -58,7 +58,8 @@ func dlsiteProductInfo(ctx context.Context, workno string) (*dlsiteProduct, erro
 
 // SearchDLsite searches DLsite by title and fetches creator and circle info for the top candidates
 func SearchDLsite(ctx context.Context, title string) ([]model.CreatorCandidate, error) {
-	u := fmt.Sprintf("https://www.dlsite.com/suggest/?term=%s&site=adult-jp&time=%d", url.QueryEscape(title), time.Now().UnixMilli())
+	// the old /suggest/ endpoint was removed; the site's search box now uses this one (same JSON shape)
+	u := fmt.Sprintf("https://www.dlsite.com/api/products/maniax/fetchSuggest?term=%s&site=adult-jp&time=%d", url.QueryEscape(title), time.Now().UnixMilli())
 	res, err := netx.Get(ctx, u, &netx.Opts{Headers: dlsiteHeaders})
 	if err != nil {
 		return nil, err
