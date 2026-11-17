@@ -10,14 +10,16 @@ import (
 	"poruneko/internal/model"
 )
 
-// Reading creator info from a product page the user found (only DLsite and FANZA Doujin pages are accepted).
+// Reading creator info from a product page the user found (only DLsite, FANZA Doujin and FANZA Books pages are accepted).
 
 var (
 	reDLsiteWorkNo = regexp.MustCompile(`\b((?:RJ|BJ|VJ)\d{4,})\b`)
 	reFanzaCID     = regexp.MustCompile(`cid=(d_\d+)`)
+	// book.dmm.co.jp/product/<series>/<cid>/ or /detail/<cid>/
+	reFanzaBookPath = regexp.MustCompile(`^/(?:product/\d+|detail)/([a-z0-9_]+)/?`)
 )
 
-// CandidateFromURL reads the circle and creators from a DLsite or FANZA Doujin product page
+// CandidateFromURL reads the circle and creators from a DLsite, FANZA Doujin or FANZA Books product page
 func CandidateFromURL(ctx context.Context, rawURL string) (model.CreatorCandidate, error) {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
@@ -50,10 +52,23 @@ func CandidateFromURL(ctx context.Context, rawURL string) (model.CreatorCandidat
 			Source: "fanza", ProductID: m[1], ProductTitle: d.title, URL: fanzaDetailURL(m[1]),
 			Circle: d.circle, Artists: d.authors, Score: 1,
 		}, nil
+	case host == "book.dmm.co.jp":
+		m := reFanzaBookPath.FindStringSubmatch(u.Path)
+		if m == nil {
+			return model.CreatorCandidate{}, errUnsupportedURL()
+		}
+		d, pageURL, err := fanzaBookDetail(ctx, m[1])
+		if err != nil {
+			return model.CreatorCandidate{}, apperr.Wrap(err, "creator.urlFailed", "failed to read the page")
+		}
+		// books are commercial works, so no circle (see searchFanzaBooks)
+		return model.CreatorCandidate{
+			Source: "fanza", ProductID: m[1], ProductTitle: d.title, URL: pageURL, Artists: d.authors, Score: 1,
+		}, nil
 	}
 	return model.CreatorCandidate{}, errUnsupportedURL()
 }
 
 func errUnsupportedURL() error {
-	return apperr.New("creator.unsupportedUrl", "only DLsite and FANZA Doujin product pages are supported")
+	return apperr.New("creator.unsupportedUrl", "only DLsite, FANZA Doujin and FANZA Books product pages are supported")
 }

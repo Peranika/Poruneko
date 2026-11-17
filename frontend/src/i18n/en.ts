@@ -283,8 +283,8 @@ export const en: Dict = {
     unlinkTitle: 'Keeps the artist and group names and only removes the link to the product page (when it is the wrong work)',
     unlinked: 'Removed the link',
     fromUrl: 'Read from page',
-    fromUrlTitle: 'Reads the artist and group names from a product page you found (DLsite / FANZA Doujin only)',
-    fromUrlPlaceholder: 'URL of a DLsite / FANZA Doujin product page',
+    fromUrlTitle: 'Reads the artist and group names from a product page you found (DLsite / FANZA Doujin / FANZA Books only)',
+    fromUrlPlaceholder: 'URL of a DLsite / FANZA Doujin / FANZA Books product page',
     circlePlaceholder: 'Group name',
     artistsPlaceholder: 'Artist names (comma separated)',
     searching: 'Searching…',
@@ -786,7 +786,7 @@ export const en: Dict = {
     metaSourcesHint:
       'Searches the titles of bookmarked works to get artist and group names. Sources higher in the list take priority. If nothing is found, the work info is used for now. Only Japanese works (and works without a language) are looked up; translated works use site artist and group names as they are.',
     dlsite: 'DLsite (artists and groups)',
-    fanza: 'FANZA Doujin (groups and artists)',
+    fanza: 'FANZA Doujin / Books (groups and artists)',
     preferred: ' preferred',
     makePreferred: 'Prefer',
     fallback: 'When not found',
@@ -1113,7 +1113,7 @@ export const en: Dict = {
       unknownURL: 'No site can open a work at this URL'
     },
     creator: {
-      unsupportedUrl: 'Enter the URL of a DLsite or FANZA Doujin product page',
+      unsupportedUrl: 'Enter the URL of a DLsite, FANZA Doujin or FANZA Books product page',
       urlFailed: 'Could not read creator info from the page: {detail}',
       autoNotForRange: 'Creator info cannot be looked up automatically for page range bookmarks (edit it manually)'
     },

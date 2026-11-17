@@ -286,8 +286,8 @@ export const ja = {
     unlinkTitle: '作者名・サークル名はそのままで、作品ページとの紐づけだけを外します（違う作品に紐づいている時に）',
     unlinked: '紐づけを外しました',
     fromUrl: 'ページから読み込む',
-    fromUrlTitle: '見つけた作品ページから作者名・サークル名を読み込みます（DLsite・FANZA 同人のみ）',
-    fromUrlPlaceholder: 'DLsite・FANZA 同人の作品ページの URL',
+    fromUrlTitle: '見つけた作品ページから作者名・サークル名を読み込みます（DLsite・FANZA 同人・FANZA ブックスのみ）',
+    fromUrlPlaceholder: 'DLsite・FANZA 同人・FANZA ブックスの作品ページの URL',
     circlePlaceholder: 'サークル名',
     artistsPlaceholder: '作者名（複数はカンマ区切り）',
     searching: '検索中…',
@@ -787,7 +787,7 @@ export const ja = {
     metaSourcesHint:
       'ブックマークした作品のタイトルで検索し、作者名・サークル名を取得します。上にあるものが優先されます。見つからない場合は作品の情報を仮に使用します。日本語の作品（と言語の無い作品）だけが対象で、翻訳された作品はサイトのアーティスト名・グループ名をそのまま使います。',
     dlsite: 'DLsite（作者名・サークル名）',
-    fanza: 'FANZA 同人（サークル名・作者名）',
+    fanza: 'FANZA 同人・ブックス（サークル名・作者名）',
     preferred: ' 優先',
     makePreferred: '優先にする',
     fallback: '見つからない時の補完',
@@ -1112,7 +1112,7 @@ export const ja = {
       unknownURL: 'この URL の作品を扱えるサイトがありません'
     },
     creator: {
-      unsupportedUrl: 'DLsite か FANZA 同人の作品ページの URL を入れてください',
+      unsupportedUrl: 'DLsite・FANZA 同人・FANZA ブックスの作品ページの URL を入れてください',
       urlFailed: 'ページから作者情報を読めませんでした: {detail}',
       autoNotForRange: 'ページ範囲から作った作品は作者情報を自動取得できません（手動で編集してください）'
     },
