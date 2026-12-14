@@ -162,7 +162,11 @@ export function VideoControls({
           setDragging(v)
           video.currentTime = v
         }}
-        onPointerUp={() => setDragging(null)}
+        onPointerUp={(e) => {
+          setDragging(null)
+          // let go of the focus so the viewer's keys work again
+          e.currentTarget.blur()
+        }}
         onKeyUp={() => setDragging(null)}
       />
       {!video.silent && (

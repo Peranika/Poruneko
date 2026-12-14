@@ -98,6 +98,8 @@ export function ViewerBar(props: Props) {
             value={props.page}
             style={{ direction: rtl ? 'rtl' : 'ltr' }}
             onChange={(e) => props.onJump(Number(e.target.value))}
+            // let go of the focus so the page keys turn pages again (not step the slider by one, ignoring spreads)
+            onPointerUp={(e) => e.currentTarget.blur()}
           />
           {rtl && toFirst}
         </>
