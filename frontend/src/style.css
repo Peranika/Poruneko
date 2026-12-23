@@ -1089,9 +1089,10 @@ button.chip.usertag:hover { background: rgba(90, 169, 255, 0.24); }
 /* display settings popup: a small label over each group */
 .pop-group { display: flex; flex-direction: column; gap: 4px; }
 .pop-label { font-size: 0.7857rem; color: var(--text-3); }
-.display-pop { min-width: 300px; }
+/* as wide as its longest row, so the spread toggles stay on one line (they wrap only in a window narrower than that) */
+.display-pop { min-width: 300px; width: max-content; max-width: calc(100vw - 16px); }
 .display-pop .seg button { gap: 5px; font-size: 0.8571rem; white-space: nowrap; }
-.display-pop .toggle { gap: 6px; }
+.display-pop .toggle { flex: 1 0 auto; justify-content: center; gap: 6px; }
 
 /* the pin of the viewer toolbar: tilted while the bar hides by itself */
 .pin-off { transform: rotate(45deg); }
