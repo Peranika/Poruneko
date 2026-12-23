@@ -186,6 +186,9 @@ export interface UpdateRelease {
   canInstall: boolean
 }
 
+/** Pages shown out of their own place: position -> the page shown there (both 0-based) */
+export type MovedPages = Record<number, number>
+
 export interface Bookmark {
   key: string
   addedAt: number
@@ -198,6 +201,8 @@ export interface Bookmark {
   tags?: string[]
   /** The user's own rating, 1 to 5 stars (absent for none) */
   rating?: number
+  /** The pages moved in the viewer (absent for none) */
+  pageOrder?: MovedPages
   /** The thumbnail chosen by the user (the work's cover if absent) */
   customThumb?: ThumbSpec
   /** The title the user gave the work (the work's own title if absent) */

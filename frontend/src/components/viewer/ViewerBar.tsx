@@ -17,7 +17,9 @@ interface Props {
   /** Number of prefetched pages */
   prefetched: number
   predecodeInfo: string
-  page: number
+  /** Where the page shown is in reading order (0-based), and going to another place by the slider */
+  place: number
+  onSeek(place: number): void
   onJump(page: number): void
   settings: ViewerSettings
   onSettings(p: Partial<ViewerSettings>): void
@@ -25,6 +27,10 @@ interface Props {
   /** Whether any page is shown alone via "Shift by one" */
   shifted: boolean
   onResetShift(): void
+  /** Swapping the two pages of the spread: whether two are shown, and whether they are swapped */
+  canSwap: boolean
+  swapped: boolean
+  onSwap(): void
   showThumbs: boolean
   onToggleThumbs(): void
   /** Buttons added at the right end of the toolbar */
@@ -54,8 +60,8 @@ export function ViewerBar(props: Props) {
   const toFirst = (
     <button
       className={`icon-btn to-first ${rtl ? 'rtl' : ''}`}
-      onClick={() => props.onJump(0)}
-      disabled={props.page === 0}
+      onClick={() => props.onSeek(0)}
+      disabled={props.place === 0}
       title={t('viewer.toFirst')}
     >
       <Icon name="toFirst" />
@@ -95,9 +101,9 @@ export function ViewerBar(props: Props) {
             type="range"
             min={0}
             max={Math.max(0, pageCount - 1)}
-            value={props.page}
+            value={props.place}
             style={{ direction: rtl ? 'rtl' : 'ltr' }}
-            onChange={(e) => props.onJump(Number(e.target.value))}
+            onChange={(e) => props.onSeek(Number(e.target.value))}
             // let go of the focus so the page keys turn pages again (not step the slider by one, ignoring spreads)
             onPointerUp={(e) => e.currentTarget.blur()}
           />
@@ -118,6 +124,9 @@ export function ViewerBar(props: Props) {
         onShift={props.onShift}
         shifted={props.shifted}
         onResetShift={props.onResetShift}
+        canSwap={props.canSwap}
+        swapped={props.swapped}
+        onSwap={props.onSwap}
       />
       <LookControl settings={settings} onSettings={onSettings} />
       <span className="bar-sep" />
@@ -200,26 +209,32 @@ const FITS: [ViewerSettings['fit'], string][] = [
 ]
 
 /**
- * Display settings shown on hover over a compact button: reading direction, cover alone and shift by one (spreads),
- * and how pages fit the screen. Keeps the toolbar short enough for narrow windows
+ * Display settings shown on hover over a compact button: reading direction, cover alone, shift by one and swapping the
+ * two pages (spreads), and how pages fit the screen. Keeps the toolbar short enough for narrow windows
  */
 function DisplayControl({
   settings,
   onSettings,
   onShift,
   shifted,
-  onResetShift
+  onResetShift,
+  canSwap,
+  swapped,
+  onSwap
 }: {
   settings: ViewerSettings
   onSettings(p: Partial<ViewerSettings>): void
   onShift(): void
   shifted: boolean
   onResetShift(): void
+  canSwap: boolean
+  swapped: boolean
+  onSwap(): void
 }) {
   const { mode, coverSingle, fit } = settings
   return (
     <div className="bar-pop-ctl">
-      <button className={`icon-btn ${shifted ? 'active' : ''}`} title={t('viewer.display')}>
+      <button className={`icon-btn ${shifted || swapped ? 'active' : ''}`} title={t('viewer.display')}>
         <Icon name="display" />
       </button>
       <div className="bar-pop display-pop pop-right">
@@ -270,6 +285,10 @@ function DisplayControl({
               >
                 <Icon name="shiftOne" size={16} />
                 {t('viewer.shift')}
+              </button>
+              <button className={`toggle ${swapped ? 'on' : ''}`} onClick={onSwap} disabled={!canSwap} title={t('viewer.swapTitle')}>
+                <Icon name="swapPages" size={16} />
+                {t('viewer.swap')}
               </button>
             </div>
           </div>

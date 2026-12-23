@@ -3,14 +3,14 @@ import { imageUrl, isFileKey, thumbUrl, videoUrl } from '../../api'
 import { useBackdropClose } from '../../backdrop'
 import { onPad } from '../../gamepad'
 import { comboFromKey, comboFromMouse, isTyping, type ActionId } from '../../keybindings'
-import type { PageInfo, ViewerSettings } from '../../types'
+import type { MovedPages, PageInfo, ViewerSettings } from '../../types'
 import { t } from '../../i18n'
 import { hideRevealed, useAutoReveal } from '../../useAutoReveal'
 import { useTouch } from '../../useCompact'
 import { setViewerGestures, type GestureAction } from '../../gestures'
 import { PageAnimation, PageImage, PageVideo } from './PageImage'
 import { isAnimation, type MediaLike } from './animation'
-import { buildSpreads, layoutSpread, loadSingles, pageAtOffset, ratioOf, saveSingles, scrollLayout } from './spreads'
+import { buildSpreads, layoutSpread, loadSingles, movedPages, pageAtOffset, pageOrder, ratioOf, saveSingles, scrollLayout } from './spreads'
 import { PREDECODE_BEHIND, estimatePredecodeBytes, formatBytes, usePredecode } from './usePredecode'
 import { usePrefetchAll } from './usePrefetchAll'
 import { useSize } from './useSize'
@@ -36,6 +36,9 @@ interface Props {
   initialPage: number
   /** The page shown changed; atEnd: the work's last page (or spread) was turned to; total: how many pages it has */
   onPageChange(page: number, atEnd: boolean, total: number): void
+  /** The pages shown out of their own place (the two of a spread swapped), and a change of them by the user */
+  moved?: MovedPages
+  onMoved(moved: MovedPages): void
   /** Buttons added at the right end of the toolbar */
   extra?: ReactNode
   /** Key -> action map (the key bindings from the settings) */
@@ -77,6 +80,8 @@ export function Viewer(props: Props) {
     immersive,
     onToggleImmersive,
     onPageChange,
+    moved,
+    onMoved,
     extra,
     keymap,
     onToggleBookmark,
@@ -114,7 +119,18 @@ export function Viewer(props: Props) {
   // turned sideways
   const touch = useTouch()
   const mode = touch && settings.mode === 'spread' && size.h > size.w ? 'single' : settings.mode
-  const [page, setPage] = useState(() => Math.min(Math.max(0, props.initialPage), Math.max(0, pages.length - 1)))
+  // the pages in reading order, and each page's place in it
+  const order = useMemo(() => pageOrder(pages.length, moved), [pages.length, moved])
+  const placeOf = useMemo(() => {
+    const places: number[] = []
+    order.forEach((p, at) => (places[p] = at))
+    return places
+  }, [order])
+  const [page, setPage] = useState(() => {
+    const p = Math.min(Math.max(0, props.initialPage), Math.max(0, pages.length - 1))
+    // the start and the end of the work are the pages read first and last
+    return p === 0 || p === pages.length - 1 ? (order[p] ?? p) : p
+  })
   const [showThumbs, setShowThumbs] = useState(false)
   // slideshow: turns to the next page every settings.slideSeconds seconds
   const [slideshow, setSlideshow] = useState(slideshowCarried)
@@ -136,7 +152,7 @@ export function Viewer(props: Props) {
 
   // pages shown alone via "Shift by one" (saved per work)
   const [singles, setSingles] = useState<Set<number>>(() => loadSingles(galleryKey))
-  const spreads = useMemo(() => buildSpreads(pages, mode, coverSingle, singles), [pages, mode, coverSingle, singles])
+  const spreads = useMemo(() => buildSpreads(pages, order, mode, coverSingle, singles), [pages, order, mode, coverSingle, singles])
   // pages that are videos or an animation (played instead of shown; not prefetched, decoded or smoothed)
   const videos = useMemo(() => new Set(animation ? [0] : pages.filter((p) => p.video).map((p) => p.index)), [animation, pages])
   // the videos (or the animation's player) on screen by page, so the toolbar can control the one shown
@@ -169,16 +185,19 @@ export function Viewer(props: Props) {
       next.add(first) // show the earlier page alone and shift the following pairs by one
     else if (next.has(first))
       next.delete(first) // undo the shift
-    else if (first + 1 < pages.length) next.add(first + 1) // shift by one after a single page (cover or landscape)
+    else {
+      const after = order[placeOf[first] + 1]
+      if (after !== undefined) next.add(after) // shift by one after a single page (cover or landscape)
+    }
     updateSingles(next)
-  }, [mode, singles, current, pages.length, updateSingles])
+  }, [mode, singles, current, order, placeOf, updateSingles])
   const resetShift = useCallback(() => updateSingles(new Set()), [updateSingles])
 
   // the last page (or the last spread) is shown
-  const atEnd = mode === 'scroll' ? page >= pages.length - 1 : !!spreads[spreads.length - 1]?.includes(page)
+  const atEnd = !!spreads[spreads.length - 1]?.includes(page)
   // the page a work was left at does not make it read by its being opened there again: only turning to the end does
   // (a work with one spread is read once opened)
-  const resumedAt = useRef(page > 0 ? page : -1)
+  const resumedAt = useRef(placeOf[page] > 0 ? page : -1)
   useEffect(() => {
     const turned = page !== resumedAt.current
     if (turned) resumedAt.current = -1
@@ -223,8 +242,19 @@ export function Viewer(props: Props) {
     videos
   })
 
+  // swap the two pages of the spread shown (they are in the wrong order in the work); swapping them again undoes it
+  const swapped = current.length === 2 && current[0] > current[1]
+  const swapHere = useCallback(() => {
+    if (mode !== 'spread' || current.length !== 2) return flash(t('viewer.swapNeedsSpread'))
+    const [a, b] = current
+    // the later page now comes first: a "Shift by one" left on it would split the pair
+    if (singles.has(b)) updateSingles(new Set([...singles].filter((i) => i !== b)))
+    onMoved(movedPages(order.map((i) => (i === a ? b : i === b ? a : i))))
+  }, [mode, current, singles, updateSingles, order, onMoved, flash])
+
   // ---------------------------------------------------------------- Scroll mode
-  const scroll = useMemo(() => scrollLayout(pages, fit, size), [pages, fit, size.w, size.h]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ordered = useMemo(() => order.map((i) => pages[i]), [order, pages])
+  const scroll = useMemo(() => scrollLayout(ordered, fit, size), [ordered, fit, size.w, size.h]) // eslint-disable-line react-hooks/exhaustive-deps
   const suppressScrollSync = useRef(false)
 
   const jumpTo = useCallback(
@@ -233,10 +263,10 @@ export function Viewer(props: Props) {
       setPage(p)
       if (mode === 'scroll' && stageRef.current) {
         suppressScrollSync.current = true
-        stageRef.current.scrollTop = scroll.offsets[p] ?? 0
+        stageRef.current.scrollTop = scroll.offsets[placeOf[p]] ?? 0
       }
     },
-    [mode, pages.length, scroll]
+    [mode, pages.length, scroll, placeOf]
   )
   jumpToRef.current = jumpTo
 
@@ -244,7 +274,7 @@ export function Viewer(props: Props) {
   useLayoutEffect(() => {
     if (mode === 'scroll' && stageRef.current && size.h) {
       suppressScrollSync.current = true
-      stageRef.current.scrollTop = scroll.offsets[page] ?? 0
+      stageRef.current.scrollTop = scroll.offsets[placeOf[page]] ?? 0
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, fit, size.w > 0])
@@ -257,7 +287,7 @@ export function Viewer(props: Props) {
     }
     // scrolling back from the end puts the neighboring work away
     if (edgeShown()) closeEdge()
-    const p = pageAtOffset(scroll.offsets, stageRef.current.scrollTop + stageRef.current.clientHeight / 3)
+    const p = order[pageAtOffset(scroll.offsets, stageRef.current.scrollTop + stageRef.current.clientHeight / 3)] ?? 0
     if (p !== page) setPage(p)
   }
 
@@ -267,7 +297,7 @@ export function Viewer(props: Props) {
   // ---------------------------------------------------------------- Marks
   const marks = useMarks(galleryKey)
   // a mark goes on the page read first of those shown
-  const markPage = Math.min(...current)
+  const markPage = current[0]
   // the work's page asks for a page by its marks
   useEffect(() => {
     setMarkJumper((p) => jumpTo(Math.min(Math.max(0, p), pages.length - 1)))
@@ -356,10 +386,10 @@ export function Viewer(props: Props) {
           prev()
           break
         case 'first':
-          jumpTo(0)
+          jumpTo(order[0] ?? 0)
           break
         case 'last':
-          jumpTo(pages.length - 1)
+          jumpTo(order[order.length - 1] ?? 0)
           break
         case 'fullscreen':
           onToggleImmersive()
@@ -369,6 +399,9 @@ export function Viewer(props: Props) {
           break
         case 'shift':
           shiftHere()
+          break
+        case 'swapPages':
+          swapHere()
           break
         case 'bookmark':
           onToggleBookmark?.()
@@ -435,7 +468,7 @@ export function Viewer(props: Props) {
     next,
     prev,
     jumpTo,
-    pages.length,
+    order,
     immersive,
     onToggleImmersive,
     onToggleBookmark,
@@ -445,6 +478,7 @@ export function Viewer(props: Props) {
     showThumbs,
     onSettings,
     shiftHere,
+    swapHere,
     picking,
     range,
     changeSlideSeconds,
@@ -711,7 +745,7 @@ export function Viewer(props: Props) {
     return () => activeVideo.removeEventListener('play', played)
   }, [activeVideo])
 
-  const label = current.length > 1 ? `${current[0] + 1}-${current[current.length - 1] + 1}` : `${current[0] + 1}`
+  const label = current.length > 1 ? `${Math.min(...current) + 1}-${Math.max(...current) + 1}` : `${current[0] + 1}`
 
   return (
     <div
@@ -764,11 +798,12 @@ export function Viewer(props: Props) {
           {size.w > 0 &&
             (mode === 'scroll' ? (
               <div className="scroll-list" style={{ width: fit === 'contain' ? undefined : scroll.width }}>
-                {pages.map((p, i) => {
-                  const h = scroll.heights[i]
+                {ordered.map((p, at) => {
+                  const i = p.index
+                  const h = scroll.heights[at]
                   const w = fit === 'contain' ? Math.round(h * ratioOf(p)) : scroll.width
                   // load only around the visible position
-                  const near = Math.abs(i - page) <= 4
+                  const near = Math.abs(at - placeOf[page]) <= 4
                   return near ? renderPage(i, w, h) : <div key={i} className="page placeholder" style={{ width: w, height: h }} />
                 })}
               </div>
@@ -798,13 +833,17 @@ export function Viewer(props: Props) {
         pageCount={pages.length}
         prefetched={prefetched}
         predecodeInfo={predecodeInfo}
-        page={page}
+        place={placeOf[page] ?? 0}
+        onSeek={(at) => jumpTo(order[at] ?? 0)}
         onJump={jumpTo}
         settings={settings}
         onSettings={onSettings}
         onShift={shiftHere}
         shifted={singles.size > 0}
         onResetShift={resetShift}
+        canSwap={current.length === 2}
+        swapped={swapped}
+        onSwap={swapHere}
         showThumbs={showThumbs}
         onToggleThumbs={() => setShowThumbs((v) => !v)}
         extra={extra}
@@ -823,7 +862,7 @@ export function Viewer(props: Props) {
       {showThumbs && (
         <div className="thumb-overlay" {...thumbsBackdrop}>
           <div className="thumb-grid" onClick={(e) => e.stopPropagation()}>
-            {pages.map((p) => (
+            {ordered.map((p) => (
               <button
                 key={p.index}
                 className={`${current.includes(p.index) ? 'current' : ''} ${marks.some((m) => m.page === p.index) ? 'marked' : ''}`}

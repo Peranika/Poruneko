@@ -109,6 +109,9 @@ type Bookmark struct {
 	Tags []string `json:"tags,omitempty"`
 	// Rating is the user's own rating, 1 to 5 stars (0 for none)
 	Rating int `json:"rating,omitempty"`
+	// PageOrder is the pages the user moved in the viewer (the two of a spread swapped): the page shown at each
+	// position that does not show its own (both 0-based). The files keep their order
+	PageOrder map[int]int `json:"pageOrder,omitempty"`
 	// CustomThumb is the thumbnail chosen by the user (the work's cover if nil)
 	CustomThumb *ThumbSpec `json:"customThumb,omitempty"`
 	// CustomTitle is the title the user gave the work ("" for the work's own title)

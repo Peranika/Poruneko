@@ -558,6 +558,7 @@ export const en: Dict = {
       fullscreen: 'Toggle full screen',
       thumbs: 'Page list',
       shift: 'Shift spreads by one page',
+      swapPages: 'Swap the two pages of the spread',
       bookmark: 'Toggle bookmark',
       nextBookmark: 'Next work (in the order of the list it was opened from; for bookmarks, the bookmarks screen order)',
       prevBookmark: 'Previous work (in the order of the list it was opened from; for bookmarks, the bookmarks screen order)',
@@ -875,6 +876,10 @@ export const en: Dict = {
     coverSingle: 'Single cover',
     shiftTitle: 'Shift the spread pairing by one page from here (S). Press again at the same place to undo',
     shift: 'Shift by 1',
+    swapTitle:
+      'Swap these two pages when they are in the wrong order (X). Press again to undo. Remembered for bookmarked works, which open with them swapped from then on',
+    swap: 'Swap pages',
+    swapNeedsSpread: 'Pages can be swapped while two are shown side by side',
     resetShiftTitle: 'The spreads are shifted by one page. Press to undo all shifts in this work',
     fit: 'Fit',
     fits: {

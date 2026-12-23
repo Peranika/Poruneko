@@ -6,7 +6,7 @@ import { buildKeymap } from '../keybindings'
 import { bookmarkTitle, displayTitle } from '../labels'
 import { useApp } from '../state'
 import { loadPagePos, loadString, loadWorkMode, savePagePos, saveString, saveWorkMode } from '../storage'
-import type { GalleryDetail, GallerySummary, ViewerSettings } from '../types'
+import type { GalleryDetail, GallerySummary, MovedPages, ViewerSettings } from '../types'
 import { historyOrigin, neighborWork, nextStartPage, openNextAt, type WorkSource } from '../workSequence'
 import { GalleryInfo } from './GalleryInfo'
 import { BookmarkButton } from './GalleryItem'
@@ -199,6 +199,26 @@ export function GalleryView({ galleryKey, summary, from, onImmersive }: Props) {
     },
     [galleryKey]
   )
+  // pages swapped in the viewer: remembered with the bookmark. Those of a work not bookmarked last while it is open,
+  // and are remembered if it is bookmarked meanwhile
+  const [moved, setMoved] = useState<MovedPages>()
+  const bookmarked = !!b
+  const saveMoved = useCallback(
+    (m: MovedPages) => void api.setBookmarkPageOrder(galleryKey, m).catch((e) => toast(errorText(e))),
+    [galleryKey, toast]
+  )
+  const onMoved = useCallback(
+    (m: MovedPages) => {
+      setMoved(m)
+      if (bookmarked) saveMoved(m)
+    },
+    [bookmarked, saveMoved]
+  )
+  useEffect(() => {
+    if (bookmarked && moved && Object.keys(moved).length) saveMoved(moved)
+    // only when it becomes bookmarked: later changes are saved as they are made
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookmarked])
   // a mode chosen by the user (toolbar or keys) is remembered for this work
   const onViewerSettings = useCallback(
     (p: Partial<ViewerSettings>) => {
@@ -265,6 +285,8 @@ export function GalleryView({ galleryKey, summary, from, onImmersive }: Props) {
                 : (arrivedAt.current ?? (from?.kind === 'playlist' ? 0 : resumePage(galleryKey, () => loadPagePos(galleryKey))))
             }
             onPageChange={onPageChange}
+            moved={moved ?? b?.pageOrder}
+            onMoved={onMoved}
             extra={
               <>
                 {compact && (

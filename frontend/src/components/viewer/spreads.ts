@@ -1,33 +1,55 @@
 // Building spreads and saving "Shift by one"
 import { loadJSON, removeItem, saveJSON } from '../../storage'
-import type { PageInfo, ViewerSettings } from '../../types'
+import type { MovedPages, PageInfo, ViewerSettings } from '../../types'
 
 export const ratioOf = (p: PageInfo): number => (p.width > 0 && p.height > 0 ? p.width / p.height : 0.7)
 /** Pages shown alone in spreads: landscape pages and videos */
 export const isWide = (p: PageInfo): boolean => ratioOf(p) > 1.1 || !!p.video
 
-/** Build spread pairs (landscape pages and videos are shown alone) */
+/**
+ * The pages in the order they are read: each in its own place but those moved. Moves that do not fit the work (its
+ * pages changed since) are ignored, so no page is lost or shown twice
+ */
+export function pageOrder(count: number, moved: MovedPages | undefined): number[] {
+  const own = Array.from({ length: count }, (_, i) => i)
+  if (!moved) return own
+  const order = own.map((i) => moved[i] ?? i)
+  return new Set(order).size === count && order.every((i) => i >= 0 && i < count) ? order : own
+}
+
+/** The pages out of their own place in an order (the reverse of pageOrder) */
+export function movedPages(order: number[]): MovedPages {
+  const moved: MovedPages = {}
+  order.forEach((page, at) => {
+    if (page !== at) moved[at] = page
+  })
+  return moved
+}
+
+/** Build spread pairs in reading order (landscape pages and videos are shown alone); in the other modes each page alone */
 export function buildSpreads(
   pages: PageInfo[],
+  order: number[],
   mode: ViewerSettings['mode'],
   coverSingle: boolean,
   singles: ReadonlySet<number>
 ): number[][] {
-  if (mode !== 'spread') return pages.map((p) => [p.index])
+  if (mode !== 'spread') return order.map((i) => [i])
   const out: number[][] = []
-  let i = 0
-  if (coverSingle && pages.length) {
-    out.push([0])
-    i = 1
+  let at = 0
+  if (coverSingle && order.length) {
+    out.push([order[0]])
+    at = 1
   }
-  while (i < pages.length) {
+  while (at < order.length) {
+    const i = order[at]
     // singles are the pages the user showed alone via "Shift by one"
-    if (singles.has(i) || isWide(pages[i]) || i + 1 >= pages.length || isWide(pages[i + 1])) {
+    if (singles.has(i) || isWide(pages[i]) || at + 1 >= order.length || isWide(pages[order[at + 1]])) {
       out.push([i])
-      i++
+      at++
     } else {
-      out.push([i, i + 1])
-      i += 2
+      out.push([i, order[at + 1]])
+      at += 2
     }
   }
   return out
@@ -69,7 +91,7 @@ export function layoutSpread(
 
 // ---------------------------------------------------------------- Vertical scroll view
 
-/** Height and top position of each page in vertical scroll view (4px between pages) */
+/** Height and top position of each page (given in reading order) in vertical scroll view (4px between pages) */
 export function scrollLayout(pages: PageInfo[], fit: ViewerSettings['fit'], size: { w: number; h: number }) {
   const width = fit === 'width' ? size.w : fit === 'contain' ? 0 : Math.min(size.w, 960)
   const heights = pages.map((p) => (fit === 'contain' ? size.h : Math.round(width / ratioOf(p))))
@@ -82,7 +104,7 @@ export function scrollLayout(pages: PageInfo[], fit: ViewerSettings['fit'], size
   return { width, heights, offsets }
 }
 
-/** The page at scroll position y (the last page whose top is at or above y) */
+/** The place (in reading order) of the page at scroll position y (the last page whose top is at or above y) */
 export function pageAtOffset(offsets: number[], y: number): number {
   let lo = 0
   let hi = offsets.length - 1

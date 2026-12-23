@@ -329,6 +329,14 @@ func (a *App) SetBookmarkRating(key string, rating int) (model.Bookmark, error) 
 	return a.updateBookmark(key, func(b *model.Bookmark) { b.Rating = rating })
 }
 
+// SetBookmarkPageOrder keeps the pages the user moved in the viewer (Bookmark.PageOrder; empty: all in their own place)
+func (a *App) SetBookmarkPageOrder(key string, moved map[int]int) (model.Bookmark, error) {
+	if len(moved) == 0 {
+		moved = nil
+	}
+	return a.updateBookmark(key, func(b *model.Bookmark) { b.PageOrder = moved })
+}
+
 // downloadChoice is what the user chose to download (something must be)
 func downloadChoice(pages bool, attachments []int) (*model.DownloadChoice, error) {
 	if !pages && len(attachments) == 0 {

@@ -29,7 +29,7 @@ macOS and Linux are not distributed as builds, but you can build the app yoursel
 ### Read
 - Single page / two-page spread / vertical scroll, right-to-left and left-to-right, full screen
 - The mode is remembered for each work; optionally open manga and doujinshi in spreads
-- Shift a spread by one page, turn pages with the mouse wheel
+- Shift a spread by one page, swap its two pages when they are in the wrong order (remembered for bookmarks), turn pages with the mouse wheel
 - Slideshow, optionally adjusting the time to how much is on each page, with the time left as a clock or a progress bar
 - Go to the next / previous work without returning to the list
 - Custom key bindings and mouse gestures
@@ -87,7 +87,7 @@ macOS・Linux 向けのビルド済みファイルは配布していないが、
 ### 読む
 - 単ページ／見開き／縦スクロール、右綴じ・左綴じ、全画面表示
 - 表示の仕方は作品ごとに記憶。漫画・同人誌を見開きで開く設定もある
-- 見開きの 1 枚ずらし、ホイールでのページ送り
+- 見開きの 1 枚ずらし、前後が逆のページの入れ替え（ブックマークでは記憶）、ホイールでのページ送り
 - スライドショー（ページの情報量に合わせて秒数を調節することもできる。残り時間は時計か進行バーで表示）
 - 一覧に戻らずに次／前の作品へ移れる
 - キー割り当ての変更とマウスジェスチャ

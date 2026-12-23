@@ -94,9 +94,10 @@ export function useSlideshow({
     let cancelled = false
     let id = 0
     const advance = () => {
-      const atEnd = mode === 'scroll' ? page >= pages.length - 1 : !!spreads[spreads.length - 1]?.includes(page)
-      if (!atEnd) {
-        if (mode === 'scroll') jumpToRef.current(page + 1)
+      const at = spreads.findIndex((s) => s.includes(page))
+      if (at < spreads.length - 1) {
+        // in vertical scroll view each page is a spread of its own
+        if (mode === 'scroll') jumpToRef.current(spreads[at + 1][0])
         else next()
       } else if (settings.slideNextWork && onNextWork) {
         carriedAt = Date.now()

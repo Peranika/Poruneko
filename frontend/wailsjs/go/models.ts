@@ -429,6 +429,7 @@ export namespace model {
 	    archiveFile?: string;
 	    tags?: string[];
 	    rating?: number;
+	    pageOrder?: Record<number, number>;
 	    customThumb?: ThumbSpec;
 	    customTitle?: string;
 	    downloadChoice?: DownloadChoice;
@@ -447,6 +448,7 @@ export namespace model {
 	        this.archiveFile = source["archiveFile"];
 	        this.tags = source["tags"];
 	        this.rating = source["rating"];
+	        this.pageOrder = source["pageOrder"];
 	        this.customThumb = this.convertValues(source["customThumb"], ThumbSpec);
 	        this.customTitle = source["customTitle"];
 	        this.downloadChoice = this.convertValues(source["downloadChoice"], DownloadChoice);

@@ -49,6 +49,8 @@ const PATHS: Record<string, string> = {
   coverSingle: 'M2 6h6v12H2zM11 6h5.5v12H11zM16.5 6H22v12h-5.5z',
   // shift by one: a spread with an arrow moving it by one page
   shiftOne: 'M4 4h7v11H4zM13 4h7v11h-7zM6 20h12M15 18l3 2-3 2',
+  // swap: the two pages of a spread changing places
+  swapPages: 'M4 3h7v10H4zM13 3h7v10h-7zM5 18h14M8 15l-3 3 3 3M16 15l3 3-3 3',
   // a screen (display settings)
   display: 'M3 4h18v12H3zM8 20h8M12 16v4',
   trash: 'M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15',

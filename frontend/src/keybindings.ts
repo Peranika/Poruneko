@@ -16,6 +16,7 @@ export type ActionId =
   | 'fullscreen'
   | 'thumbs'
   | 'shift'
+  | 'swapPages'
   | 'bookmark'
   | 'nextBookmark'
   | 'prevBookmark'
@@ -60,6 +61,7 @@ export const ACTIONS: ActionDef[] = [
   { id: 'modeSpread', label: t('keys.actions.modeSpread'), group: 'display', defaults: ['2'] },
   { id: 'modeScroll', label: t('keys.actions.modeScroll'), group: 'display', defaults: ['3'] },
   { id: 'shift', label: t('keys.actions.shift'), group: 'display', defaults: ['S'] },
+  { id: 'swapPages', label: t('keys.actions.swapPages'), group: 'display', defaults: ['X'] },
   { id: 'thumbs', label: t('keys.actions.thumbs'), group: 'display', defaults: ['T'] },
   { id: 'fullscreen', label: t('keys.actions.fullscreen'), group: 'display', defaults: ['F', 'F11'] },
   { id: 'bookmark', label: t('keys.actions.bookmark'), group: 'bookmark', defaults: ['B'] },

@@ -30,6 +30,7 @@ function browserFullscreen(on: boolean): Promise<void> {
 import type {
   Bookmark,
   IconFile,
+  MovedPages,
   CreatorCandidate,
   DownloadOptions,
   DownloadProgress,
@@ -151,6 +152,8 @@ export const api = {
   setBookmarkTags: (key: string, tags: string[]): Promise<Bookmark> => go.SetBookmarkTags(key, tags),
   /** Rate a bookmark 1 to 5 stars (0 clears it) */
   setBookmarkRating: (key: string, rating: number): Promise<Bookmark> => go.SetBookmarkRating(key, rating),
+  /** Remember the pages moved in the viewer (empty: none) */
+  setBookmarkPageOrder: (key: string, moved: MovedPages): Promise<Bookmark> => go.SetBookmarkPageOrder(key, moved),
   resolveCreator: (key: string): Promise<Bookmark> => go.ResolveCreator(key),
   searchCreatorCandidates: (term: string): Promise<CreatorCandidate[]> => go.SearchCreatorCandidates(term),
   /** Read creator info from a DLsite / FANZA Doujin product page the user found */
