@@ -56,6 +56,7 @@ func loadPlugins(st *store.Store) {
 		}
 		loadSusie(dir)
 	}
+	plugin.CleanCache(cache)
 }
 
 // loadSusie loads the Susie 64-bit archive plug-ins (.sph) in dir and registers their formats

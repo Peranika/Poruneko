@@ -327,6 +327,7 @@ func Load(path, cacheDir string) (*Plugin, error) {
 	if err != nil {
 		return nil, fmt.Errorf("compile: %w", err)
 	}
+	noteCompiled(code)
 	p := &Plugin{Path: path, rt: rt, compiled: compiled, free: make(chan struct{}, maxInstances)}
 	for range maxInstances {
 		p.free <- struct{}{}
