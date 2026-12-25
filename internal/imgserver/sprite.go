@@ -21,11 +21,25 @@ import (
 // (ImageSource.Crop). The picture is fetched once (several thumbnails asking for it at the same time wait for the
 // same fetch), kept decoded for a while, and each tile is cut out as a JPEG
 
-// spriteCacheTime / spriteCacheMax limit the decoded pictures kept
+// spriteCacheTime / spriteCacheMax / spriteCacheBytes limit the decoded pictures kept
 const (
-	spriteCacheTime = 10 * time.Minute
-	spriteCacheMax  = 40
+	spriteCacheTime  = 10 * time.Minute
+	spriteCacheMax   = 40
+	spriteCacheBytes = 64 << 20
 )
+
+// pictureSize is about how much memory a decoded picture takes
+func pictureSize(img image.Image) int {
+	switch m := img.(type) {
+	case *image.YCbCr:
+		return len(m.Y) + len(m.Cb) + len(m.Cr)
+	case *image.Paletted:
+		return len(m.Pix)
+	case *image.Gray:
+		return len(m.Pix)
+	}
+	return img.Bounds().Dx() * img.Bounds().Dy() * 4
+}
 
 type sprites struct {
 	cache   *netx.Cache[image.Image]
@@ -40,7 +54,7 @@ type spriteLoad struct {
 }
 
 func newSprites() *sprites {
-	return &sprites{cache: netx.NewCache[image.Image](spriteCacheTime, spriteCacheMax), loading: map[string]*spriteLoad{}}
+	return &sprites{cache: netx.NewSizedCache(spriteCacheTime, spriteCacheMax, spriteCacheBytes, pictureSize), loading: map[string]*spriteLoad{}}
 }
 
 // picture is the decoded picture at a URL, fetched once for everyone asking for it

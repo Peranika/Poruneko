@@ -40,6 +40,8 @@ func loadPlugins(st *store.Store) {
 	for _, dir := range pluginDirs() {
 		for _, p := range plugin.LoadDir(dir, cache) {
 			if seen[p.Info.ID] {
+				log.Printf("[plugin] not used, as %s is loaded already: %s", p.Info.ID, p.Path)
+				p.Close()
 				continue
 			}
 			seen[p.Info.ID] = true
@@ -160,6 +162,7 @@ func (a *App) AddPlugin(title string) (*PluginInfo, error) {
 	if err != nil {
 		return nil, apperr.Wrap(err, "plugin.invalid", "the file is not a Poruneko plugin")
 	}
+	defer p.Close() // loaded only to check it
 	dst := filepath.Join(userPluginDir(), filepath.Base(src))
 	for _, l := range loaded {
 		if l.Info.ID == p.Info.ID {

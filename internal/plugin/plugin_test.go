@@ -145,6 +145,99 @@ func TestIdleInstancesAreClosed(t *testing.T) {
 	}
 }
 
+// the last instance is closed as well once unused for long, but only if its memory has grown large
+func TestLargeLastInstanceIsClosed(t *testing.T) {
+	p := loadTestPlugin(t)
+	defer p.Close()
+	unused := func(d time.Duration) (left int) {
+		p.mu.Lock()
+		for _, inst := range p.idle {
+			inst.used = time.Now().Add(-d)
+		}
+		p.mu.Unlock()
+		p.reap()
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		if len(p.idle) != p.count {
+			t.Errorf("%d idle, %d counted", len(p.idle), p.count)
+		}
+		return len(p.idle)
+	}
+	if n := unused(2 * lastIdleClose); n != 1 {
+		t.Fatalf("a small instance was closed (%d left)", n)
+	}
+	if err := p.Call(context.Background(), "echo", strings.Repeat("x", largeMemory), nil); err != nil {
+		t.Fatal(err)
+	}
+	p.mu.Lock()
+	scheduled := p.reaper != nil
+	p.mu.Unlock()
+	if !scheduled {
+		t.Error("nothing will close the large instance")
+	}
+	if n := unused(idleClose); n != 1 {
+		t.Fatalf("a large instance was closed too early (%d left)", n)
+	}
+	if n := unused(lastIdleClose); n != 0 {
+		t.Fatalf("%d instances left", n)
+	}
+	var n float64
+	if err := p.Call(context.Background(), "echo", 7, &n); err != nil || n != 7 {
+		t.Fatalf("after closing: %v %v", n, err)
+	}
+}
+
+// the same code loaded twice shares its compiled form in the runtime: closing one leaves the other working, also when
+// it needs new instances
+func TestCloseDuplicate(t *testing.T) {
+	kept, dup := loadTestPlugin(t), loadTestPlugin(t)
+	dup.Close()
+	dup.Close() // closing again does nothing
+	if err := dup.Call(context.Background(), "echo", 1, nil); err == nil {
+		t.Error("a closed plugin answered")
+	}
+	ownerOf.Range(func(name, owner any) bool {
+		if owner == dup {
+			t.Errorf("%v is still running", name)
+		}
+		return true
+	})
+	kept.mu.Lock()
+	idle := kept.idle
+	kept.idle, kept.count = nil, 0
+	kept.mu.Unlock()
+	for _, inst := range idle {
+		inst.close()
+	}
+	var n float64
+	if err := kept.Call(context.Background(), "echo", 7, &n); err != nil || n != 7 {
+		t.Fatalf("a new instance of the one kept: %v %v", n, err)
+	}
+	kept.Close()
+	again := loadTestPlugin(t)
+	defer again.Close()
+	if err := again.Call(context.Background(), "echo", 8, &n); err != nil || n != 8 {
+		t.Fatalf("loaded again after all were closed: %v %v", n, err)
+	}
+}
+
+// closing while calls run: each ends or fails cleanly, and no instance is left
+func TestCloseDuringCalls(t *testing.T) {
+	p := loadTestPlugin(t)
+	var wg sync.WaitGroup
+	for i := range 16 {
+		wg.Add(1)
+		go func() { defer wg.Done(); p.Call(context.Background(), "echo", i, nil) }()
+	}
+	p.Close()
+	wg.Wait()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.idle) != 0 || p.count != 0 {
+		t.Errorf("%d idle, %d counted", len(p.idle), p.count)
+	}
+}
+
 // a site plugin as a site: keys are filled in, optional methods follow its features
 func TestSiteAdapter(t *testing.T) {
 	p := loadTestPlugin(t)

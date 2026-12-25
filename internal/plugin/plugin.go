@@ -186,6 +186,13 @@ const maxInstances = 4
 // never shrinks (a plugin that once read a large list keeps that much), so only one is kept for the next call
 const idleClose = time.Minute
 
+// lastIdleClose is how long the last instance may wait unused if its memory has grown to largeMemory or more: it is
+// closed too then, and the next call starts a fresh one. A small one is kept, for the next call to start at once
+const (
+	lastIdleClose = 5 * time.Minute
+	largeMemory   = 32 << 20
+)
+
 // Plugin is a loaded plugin
 type Plugin struct {
 	Info Info
@@ -198,7 +205,8 @@ type Plugin struct {
 	mu       sync.Mutex
 	idle     []*instance // least recently used first
 	count    int
-	reaper   *time.Timer   // closes the instances idle for idleClose (nil when none is due)
+	closed   bool
+	reaper   *time.Timer   // closes the instances idle for too long (nil when none is due)
 	free     chan struct{} // a slot for one more call (maxInstances of them)
 
 	// store holds what the plugin keeps for all its instances (store_set / store_get)
@@ -324,16 +332,40 @@ func Load(path, cacheDir string) (*Plugin, error) {
 		p.free <- struct{}{}
 	}
 	if err := p.Call(context.Background(), "info", nil, &p.Info); err != nil {
+		p.Close()
 		return nil, fmt.Errorf("info: %w", err)
 	}
 	switch {
 	case p.Info.ABI != ABIVersion:
+		p.Close()
 		return nil, fmt.Errorf("interface version %d is not supported (the app supports %d)", p.Info.ABI, ABIVersion)
 	case p.Info.ID == "" || strings.ContainsAny(p.Info.ID, ":/ "):
+		p.Close()
 		return nil, fmt.Errorf("invalid id %q", p.Info.ID)
 	}
 	p.Info.screens()
 	return p, nil
+}
+
+// Close ends the plugin's instances and lets go of its compiled code, for a plugin that is not used (the runtime
+// holds on to both otherwise). A call still running ends its instance when it is done; later calls fail. Another
+// Plugin loaded from the same file or the same code goes on working
+func (p *Plugin) Close() {
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		return
+	}
+	p.closed = true
+	idle := p.idle
+	p.idle = nil
+	p.count -= len(idle)
+	p.scheduleReap()
+	p.mu.Unlock()
+	for _, inst := range idle {
+		inst.close()
+	}
+	p.compiled.Close(context.Background())
 }
 
 // Call calls a method of the plugin: params is sent as JSON and the result is decoded into out (if not nil)
@@ -410,9 +442,13 @@ func textIn(t model.Text) string {
 // take returns an idle instance or starts a new one
 func (p *Plugin) take() (*instance, error) {
 	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		return nil, errors.New("the plugin is closed")
+	}
 	if n := len(p.idle); n > 0 {
 		inst := p.idle[n-1]
-		p.idle = p.idle[:n-1]
+		p.idle = slices.Delete(p.idle, n-1, n) // (clears the slot, which would keep the instance's memory)
 		p.mu.Unlock()
 		return inst, nil
 	}
@@ -433,6 +469,9 @@ func (p *Plugin) take() (*instance, error) {
 	inst := &instance{mod: mod, alloc: mod.ExportedFunction("poruneko_alloc"), freeFn: mod.ExportedFunction("poruneko_free"), call: mod.ExportedFunction("poruneko_call")}
 	if inst.alloc == nil || inst.freeFn == nil || inst.call == nil {
 		mod.Close(context.Background())
+		p.mu.Lock()
+		p.count--
+		p.mu.Unlock()
 		return nil, errors.New("missing poruneko_alloc / poruneko_free / poruneko_call")
 	}
 	byModule.Store(name, inst)
@@ -443,26 +482,53 @@ func (p *Plugin) take() (*instance, error) {
 func (p *Plugin) put(inst *instance) {
 	inst.used = time.Now()
 	p.mu.Lock()
-	p.idle = append(p.idle, inst)
-	if len(p.idle) > 1 && p.reaper == nil {
-		p.reaper = time.AfterFunc(idleClose, p.reap)
+	if p.closed {
+		p.count--
+		p.mu.Unlock()
+		inst.close()
+		return
 	}
+	p.idle = append(p.idle, inst)
+	p.scheduleReap()
 	p.mu.Unlock()
 }
 
-// reap closes the instances idle for idleClose but the one used last, and comes again for those idle less long
+// idleLimit is how long the instance unused the longest may wait before it is closed (false: it is kept). With mu held
+func (p *Plugin) idleLimit() (time.Duration, bool) {
+	switch {
+	case len(p.idle) > 1:
+		return idleClose, true
+	case len(p.idle) == 1 && p.idle[0].mod.Memory().Size() >= largeMemory:
+		return lastIdleClose, true
+	}
+	return 0, false
+}
+
+// scheduleReap sets the reaper for the instance unused the longest (with mu held)
+func (p *Plugin) scheduleReap() {
+	if p.reaper != nil {
+		p.reaper.Stop()
+		p.reaper = nil
+	}
+	if limit, ok := p.idleLimit(); ok {
+		p.reaper = time.AfterFunc(limit-time.Since(p.idle[0].used), p.reap)
+	}
+}
+
+// reap closes the instances idle for too long (see idleClose, lastIdleClose), and comes again for the others
 func (p *Plugin) reap() {
 	p.mu.Lock()
 	var gone []*instance
-	for len(p.idle) > 1 && time.Since(p.idle[0].used) >= idleClose {
+	for {
+		limit, ok := p.idleLimit()
+		if !ok || time.Since(p.idle[0].used) < limit {
+			break
+		}
 		gone = append(gone, p.idle[0])
-		p.idle = p.idle[1:]
+		p.idle = slices.Delete(p.idle, 0, 1)
 		p.count--
 	}
-	p.reaper = nil
-	if len(p.idle) > 1 {
-		p.reaper = time.AfterFunc(idleClose-time.Since(p.idle[0].used), p.reap)
-	}
+	p.scheduleReap()
 	p.mu.Unlock()
 	for _, inst := range gone {
 		inst.close()

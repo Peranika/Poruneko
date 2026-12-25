@@ -3,6 +3,7 @@ package netx
 
 import (
 	"bytes"
+	"container/list"
 	"context"
 	"fmt"
 	"io"
@@ -222,50 +223,104 @@ func (p *progressReader) Read(b []byte) (int, error) {
 // ---------------------------------------------------------------- TTL cache
 
 type entry[V any] struct {
-	v   V
-	exp time.Time
+	k    string
+	v    V
+	exp  time.Time
+	size int
 }
 
-// Cache is a simple TTL cache (drops an arbitrary entry when over the limit)
+// Cache is a simple TTL cache: expired entries are removed even if nobody asks for them again, and the oldest go
+// when it is over its limits (the number of entries and, for one from NewSizedCache, their total size)
 type Cache[V any] struct {
 	mu  sync.Mutex
-	m   map[string]entry[V]
+	m   map[string]*list.Element
+	ll  *list.List // of *entry[V], the oldest (so the first to expire) first
 	ttl time.Duration
 	max int
+
+	sizeOf  func(V) int // nil: not limited by size
+	size    int
+	maxSize int
+
+	sweeper *time.Timer // removes the expired entries (nil when the cache is empty)
 }
 
 func NewCache[V any](ttl time.Duration, max int) *Cache[V] {
-	return &Cache[V]{m: map[string]entry[V]{}, ttl: ttl, max: max}
+	return &Cache[V]{m: map[string]*list.Element{}, ll: list.New(), ttl: ttl, max: max}
+}
+
+// NewSizedCache is a cache also limited by the total size of its values (sizeOf, in bytes). The newest one is kept
+// even if it is over the limit alone
+func NewSizedCache[V any](ttl time.Duration, max, maxSize int, sizeOf func(V) int) *Cache[V] {
+	c := NewCache[V](ttl, max)
+	c.sizeOf, c.maxSize = sizeOf, maxSize
+	return c
 }
 
 func (c *Cache[V]) Get(k string) (V, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	var zero V
 	e, ok := c.m[k]
-	if !ok || time.Now().After(e.exp) {
-		delete(c.m, k)
-		var zero V
+	if !ok {
 		return zero, false
 	}
-	return e.v, true
+	en := e.Value.(*entry[V])
+	if time.Now().After(en.exp) {
+		c.remove(e)
+		return zero, false
+	}
+	return en.v, true
 }
 
 func (c *Cache[V]) Set(k string, v V) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if len(c.m) >= c.max {
-		for kk := range c.m {
-			delete(c.m, kk)
-			break
-		}
+	if e, ok := c.m[k]; ok {
+		c.remove(e)
 	}
-	c.m[k] = entry[V]{v: v, exp: time.Now().Add(c.ttl)}
+	en := &entry[V]{k: k, v: v, exp: time.Now().Add(c.ttl)}
+	if c.sizeOf != nil {
+		en.size = c.sizeOf(v)
+	}
+	c.m[k] = c.ll.PushBack(en)
+	c.size += en.size
+	for c.ll.Len() > 1 && (c.ll.Len() > c.max || (c.sizeOf != nil && c.size > c.maxSize)) {
+		c.remove(c.ll.Front())
+	}
+	if c.sweeper == nil {
+		c.sweeper = time.AfterFunc(c.ttl, c.sweep)
+	}
 }
 
 func (c *Cache[V]) Delete(k string) {
 	c.mu.Lock()
-	delete(c.m, k)
-	c.mu.Unlock()
+	defer c.mu.Unlock()
+	if e, ok := c.m[k]; ok {
+		c.remove(e)
+	}
+}
+
+// remove takes an entry out (with mu held)
+func (c *Cache[V]) remove(e *list.Element) {
+	en := c.ll.Remove(e).(*entry[V])
+	delete(c.m, en.k)
+	c.size -= en.size
+}
+
+// sweep removes the expired entries, and comes again for the others: not for each one as it expires, but at most
+// ten times in the time they are kept
+func (c *Cache[V]) sweep() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	for e := c.ll.Front(); e != nil && now.After(e.Value.(*entry[V]).exp); e = c.ll.Front() {
+		c.remove(e)
+	}
+	c.sweeper = nil
+	if e := c.ll.Front(); e != nil {
+		c.sweeper = time.AfterFunc(max(e.Value.(*entry[V]).exp.Sub(now), c.ttl/10), c.sweep)
+	}
 }
 
 // ---------------------------------------------------------------- Concurrency

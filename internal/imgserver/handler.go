@@ -49,13 +49,23 @@ type Handler struct {
 	seq    int
 }
 
+// what is kept in memory: thumbnails for thumbCacheTime (at most thumbCacheMax of them, thumbCacheBytes in all), and
+// pageCacheBytes of page images until none has been asked for in pageCacheIdle
+const (
+	thumbCacheTime  = time.Hour
+	thumbCacheMax   = 1000
+	thumbCacheBytes = 64 << 20
+	pageCacheBytes  = 300 << 20
+	pageCacheIdle   = 10 * time.Minute
+)
+
 func New(lib *library.Library, st *store.Store) *Handler {
 	return &Handler{
 		lib:     lib,
 		st:      st,
-		thumbs:  netx.NewCache[[]byte](time.Hour, 1000),
+		thumbs:  netx.NewSizedCache(thumbCacheTime, thumbCacheMax, thumbCacheBytes, func(b []byte) int { return len(b) }),
 		sprites: newSprites(),
-		pages:   newByteLRU(300 << 20),
+		pages:   newByteLRU(pageCacheBytes, pageCacheIdle),
 		active:  map[string]map[int]context.CancelFunc{},
 	}
 }
